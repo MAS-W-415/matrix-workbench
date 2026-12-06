@@ -1,0 +1,1856 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>矩阵操作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0e0c'/%3E%3Crect x='7' y='7' width='8' height='8' fill='%23f1765a'/%3E%3Crect x='17' y='7' width='8' height='8' fill='%2367e0bd'/%3E%3Crect x='7' y='17' width='8' height='8' fill='%23eee7d6'/%3E%3Crect x='17' y='17' width='8' height='8' fill='%23e8c26b'/%3E%3C/svg%3E">
+<style>
+  /* ============ Tokens ============ */
+  :root {
+    --bg: #0a0e0c;
+    --bg-2: #0d1310;
+    --panel: #0f1713;
+    --panel-2: #111b16;
+    --ink: #eee7d6;
+    --ink-2: #c9c5b7;
+    --muted: #8b958c;
+    --faint: #7a877e;
+    --line: rgba(238, 231, 214, 0.10);
+    --line-2: rgba(238, 231, 214, 0.20);
+    --accent: #f1765a;
+    --accent-dim: rgba(241, 118, 90, 0.14);
+    --teal: #67e0bd;
+    --teal-dim: rgba(103, 224, 189, 0.14);
+    --gold: #e8c26b;
+    --gold-dim: rgba(232, 194, 107, 0.12);
+    --violet: #b9a4e8;
+    --violet-dim: rgba(185, 164, 232, 0.12);
+    --serif: "Noto Serif CJK SC", "Songti SC", "SimSun", "DejaVu Serif", serif;
+    --sans: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", "DejaVu Sans", sans-serif;
+    --mono: "DejaVu Sans Mono", "SFMono-Regular", "Menlo", monospace;
+    --max: 1360px;
+    --pad: clamp(20px, 4vw, 56px);
+    --nav-h: 66px;
+    --ease: cubic-bezier(.2,.75,.2,1);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1200px 700px at 12% -10%, rgba(241, 118, 90, 0.10), transparent 55%),
+      radial-gradient(1000px 700px at 96% 12%, rgba(103, 224, 189, 0.06), transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    opacity: .035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  ::selection { background: var(--accent); color: #0a0e0c; }
+  a { color: inherit; text-decoration: none; }
+  button, input { font: inherit; }
+  button { color: inherit; cursor: pointer; }
+  canvas { display: block; width: 100%; height: 100%; }
+  code, .m { font-family: var(--mono); font-size: .92em; letter-spacing: -0.01em; }
+  em, .em { font-style: normal; color: var(--accent); }
+  .serif { font-family: var(--serif); }
+
+  /* ============ Scrollbar ============ */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: #29342d; border: 2px solid var(--bg); border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: #3d4b42; }
+
+  /* ============ Layout ============ */
+  .wrap { max-width: var(--max); margin: 0 auto; padding-inline: var(--pad); }
+  .section { padding: clamp(76px, 10vw, 138px) 0 0; }
+  [id] { scroll-margin-top: calc(var(--nav-h) + 24px); }
+
+  /* ============ Nav ============ */
+  .nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    height: var(--nav-h);
+    border-bottom: 1px solid var(--line);
+    background: rgba(10, 14, 12, 0.72);
+    backdrop-filter: blur(18px) saturate(1.2);
+  }
+  .nav-inner {
+    max-width: var(--max);
+    height: 100%;
+    margin: 0 auto;
+    padding-inline: var(--pad);
+    display: flex;
+    align-items: center;
+    gap: 34px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-right: auto;
+    font-family: var(--serif);
+    font-size: 18px;
+    letter-spacing: .02em;
+    white-space: nowrap;
+  }
+  .brand-mark {
+    width: 26px; height: 26px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--line-2);
+  }
+  .brand-mark i { display: block; background: var(--muted); transition: background .4s var(--ease), transform .5s var(--ease); }
+  .brand-mark i:nth-child(1) { background: var(--accent); }
+  .brand-mark i:nth-child(4) { background: var(--teal); }
+  .brand:hover .brand-mark i:nth-child(1) { transform: translate(2px, 2px); }
+  .brand:hover .brand-mark i:nth-child(4) { transform: translate(-2px, -2px); }
+  .brand small {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .16em;
+    color: var(--faint);
+    display: block;
+    line-height: 1.2;
+    margin-top: 1px;
+  }
+  .nav-links { display: flex; align-items: center; gap: 28px; }
+  .nav-links a {
+    font-size: 12.5px;
+    color: var(--muted);
+    letter-spacing: .05em;
+    transition: color .25s;
+    position: relative;
+  }
+  .nav-links a::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 100%; bottom: -6px;
+    height: 1px;
+    background: var(--accent);
+    transition: right .3s var(--ease);
+  }
+  .nav-links a:hover { color: var(--ink); }
+  .nav-links a:hover::after { right: 0; }
+  .nav-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    height: 34px;
+    padding: 0 15px;
+    border: 1px solid var(--line-2);
+    font-size: 12px;
+    letter-spacing: .04em;
+    transition: border-color .25s, background .25s, color .25s;
+  }
+  .nav-cta span { color: var(--accent); transition: transform .3s var(--ease); }
+  .nav-cta:hover { border-color: var(--accent); background: var(--accent-dim); }
+  .nav-cta:hover span { transform: translate(2px, -2px); }
+  .nav-toggle { display: none; }
+
+
+  /* ============ Console shell ============ */
+  main {
+    padding: calc(var(--nav-h) + 16px) clamp(16px, 3vw, 40px) 18px;
+  }
+  .nav-inner {
+    max-width: 1500px;
+    padding-inline: clamp(16px, 3vw, 40px);
+  }
+  .nav-meta { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+  .nav-pill {
+    font-family: var(--mono); font-size: 9px; letter-spacing: .08em;
+    color: var(--muted); border: 1px solid var(--line-2); padding: 4px 8px;
+  }
+  .nav-live {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 9px; letter-spacing: .1em; color: var(--teal);
+  }
+  .nav-live i, .rail-live i { width: 5px; height: 5px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 3px rgba(103,224,189,.1); }
+  .console {
+    max-width: 1500px; margin: 0 auto; min-width: 0;
+    display: grid; grid-template-columns: 184px minmax(0, 1fr) 330px;
+    gap: 14px; align-items: start;
+  }
+  .rail, .side, .workbench { min-width: 0; }
+
+  /* ============ Operation rail ============ */
+  .rail {
+    position: sticky; top: calc(var(--nav-h) + 16px);
+    max-height: calc(100vh - var(--nav-h) - 32px);
+    overflow: auto;
+    border: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .rail-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 13px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .rail-head .k {
+    font-family: var(--mono); font-size: 9px; letter-spacing: .14em;
+    color: var(--faint); text-transform: uppercase;
+  }
+  .rail-live { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 8px; color: var(--teal); letter-spacing: .06em; }
+  .op-list { padding: 8px; }
+  .op-group { margin-bottom: 10px; }
+  .op-group:last-child { margin-bottom: 0; }
+  .op-group-label {
+    padding: 4px 6px 5px;
+    font-family: var(--mono); font-size: 8px; letter-spacing: .14em;
+    color: var(--faint); text-transform: uppercase;
+  }
+  .op-btn {
+    width: 100%;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    padding: 7px 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    text-align: left;
+    font-size: 12px;
+    transition: background .2s, border-color .2s, color .2s;
+  }
+  .op-btn:hover { color: var(--ink); background: rgba(238,231,214,.025); }
+  .op-btn.active {
+    color: var(--ink);
+    border-color: rgba(241,118,90,.32);
+    background: var(--accent-dim);
+  }
+  .op-btn .osym { font-family: var(--mono); font-size: 9px; color: var(--faint); white-space: nowrap; }
+  .op-btn.active .osym { color: var(--accent); }
+  .rail-foot {
+    padding: 9px 13px; border-top: 1px solid var(--line);
+    font-family: var(--mono); font-size: 8px; color: var(--faint); letter-spacing: .08em;
+  }
+
+  /* ============ Workbench ============ */
+  .workbench { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .stage {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    min-width: 0;
+  }
+  .stage-bar {
+    height: 40px; display: flex; align-items: center; gap: 12px;
+    padding: 0 13px; border-bottom: 1px solid var(--line);
+  }
+  .stage-title { display: flex; align-items: baseline; gap: 9px; min-width: 0; }
+  .stage-title strong { font-family: var(--serif); font-size: 16px; font-weight: 500; white-space: nowrap; }
+  .stage-title .ssym { font-family: var(--mono); font-size: 9.5px; color: var(--accent); white-space: nowrap; }
+  .stage-step {
+    margin-left: auto; font-family: var(--mono); font-size: 8.5px;
+    letter-spacing: .06em; color: var(--muted); white-space: nowrap;
+  }
+  .stage-step b { color: var(--gold); font-weight: 400; }
+  .canvas-wrap {
+    position: relative; width: 100%; aspect-ratio: 1.68;
+    max-height: 560px;
+    background: radial-gradient(circle at 50% 50%, #111a15, #0b110e 75%);
+    overflow: hidden;
+  }
+  .canvas-wrap canvas { position: absolute; inset: 0; touch-action: pan-y; cursor: default; }
+  .canvas-badge {
+    position: absolute; top: 10px; right: 11px; z-index: 2;
+    font-family: var(--mono); font-size: 9px; letter-spacing: .03em;
+    color: var(--gold); background: rgba(10,14,12,.78);
+    border: 1px solid var(--line); padding: 3px 7px;
+    pointer-events: none;
+  }
+  .canvas-hint {
+    position: absolute; left: 11px; bottom: 10px; z-index: 2;
+    font-family: var(--mono); font-size: 8.5px; letter-spacing: .05em;
+    color: var(--faint); background: rgba(10,14,12,.7);
+    border: 1px solid var(--line); padding: 3px 6px;
+    pointer-events: none;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 7px 16px;
+    padding: 9px 13px; border-top: 1px solid var(--line);
+    font-size: 9.5px; color: var(--faint);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 5px; height: 5px; display: inline-block; border-radius: 50%; }
+  .dot.coral { background: var(--accent); }
+  .dot.teal { background: var(--teal); }
+  .dot.gold { background: var(--gold); }
+  .dot.violet { background: var(--violet); }
+  .dot.ink { background: var(--ink-2); }
+
+  /* flow */
+  .flow {
+    display: grid; grid-template-columns: 34px minmax(0, 1fr) 168px;
+    align-items: center; gap: 10px;
+    border: 1px solid var(--line); background: var(--panel);
+    padding: 8px 10px;
+  }
+  .play-btn {
+    width: 30px; height: 30px; display: grid; place-items: center;
+    border: 1px solid var(--line-2); background: transparent;
+    color: var(--ink); font-size: 9px; padding: 0;
+    transition: border-color .2s, color .2s;
+  }
+  .play-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .play-btn:disabled, .step-btn:disabled, input[type="range"]:disabled { opacity: .32; cursor: not-allowed; }
+  .flow-steps { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; }
+  .step-btn {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 6px;
+    height: 28px; padding: 0 8px;
+    border: 1px solid var(--line); background: transparent;
+    color: var(--faint); font-size: 10px; white-space: nowrap;
+    transition: border-color .2s, color .2s, background .2s;
+  }
+  .step-btn .sn { font-family: var(--mono); font-size: 8px; opacity: .7; }
+  .step-btn:hover { color: var(--ink); border-color: var(--line-2); }
+  .step-btn.active { color: var(--accent); border-color: rgba(241,118,90,.45); background: var(--accent-dim); }
+  .flow-scrub { display: flex; align-items: center; gap: 7px; }
+  .flow-scrub input { min-width: 0; flex: 1; }
+  .flow-scrub output { font-family: var(--mono); font-size: 9px; color: var(--accent); min-width: 28px; text-align: right; }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; height: 16px; background: transparent;
+    width: 100%; margin: 0; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: var(--line-2); }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 10px; height: 10px; background: var(--accent);
+    border-radius: 50%; margin-top: -4px; border: 2px solid var(--bg);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  input[type="range"]::-moz-range-track { height: 2px; background: var(--line-2); }
+  input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; background: var(--accent); border: 2px solid var(--bg); border-radius: 50%; }
+
+  .stage-readout {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 7px 10px;
+    border: 1px solid var(--line); border-top: 0;
+    background: var(--panel); padding: 7px 11px;
+  }
+  .stage-readout .sr-k { font-family: var(--mono); font-size: 8px; letter-spacing: .1em; color: var(--faint); text-transform: uppercase; }
+  .stage-readout .sr-m { display: inline-flex; align-items: center; min-width: 0; }
+  .stage-readout .sr-v { font-family: var(--mono); font-size: 10px; color: var(--gold); }
+  .stage-readout .matrix { transform: scale(.86); transform-origin: left center; margin-right: -10px; }
+  .stage-readout .m-grid { font-size: 10px; gap: 0 7px; }
+
+  /* algebra */
+  .algebra {
+    border: 1px solid var(--line); background: var(--panel);
+    padding: 9px 12px 10px; min-width: 0;
+  }
+  .alg-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 8.5px; letter-spacing: .12em;
+    color: var(--faint);
+  }
+  .alg-head .alg-op { color: var(--gold); letter-spacing: .04em; }
+  .alg-cols { display: grid; grid-template-columns: .95fr .95fr 1.25fr; gap: 0; }
+  .alg-col { padding: 10px 13px 0 0; min-width: 0; }
+  .alg-col + .alg-col { border-left: 1px solid var(--line); padding-left: 13px; }
+  .alg-k {
+    display: block; font-family: var(--mono); font-size: 8px; letter-spacing: .1em;
+    color: var(--faint); text-transform: uppercase; margin-bottom: 7px;
+  }
+  .alg-body { color: var(--ink-2); font-size: 12px; line-height: 1.75; min-width: 0; overflow-wrap: anywhere; }
+  .formula-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 7px; margin: 2px 0 7px; }
+  .f-label { font-family: var(--mono); font-size: 9px; color: var(--muted); }
+  .f-op { font-family: var(--mono); color: var(--faint); }
+  .eq { font-family: var(--mono); font-size: 10.5px; color: var(--gold); }
+  .matrix {
+    display: inline-flex; align-items: stretch; gap: 4px;
+    vertical-align: middle; margin: 1px 0;
+  }
+  .m-bracket { width: 5px; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); position: relative; flex: none; }
+  .m-bracket::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--line-2); }
+  .m-bracket.right { transform: scaleX(-1); }
+  .m-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(25px, auto));
+    gap: 1px 9px; padding: 2px 2px;
+    font-family: var(--mono); font-size: 11.5px; text-align: right;
+  }
+  .m-grid span:nth-child(odd) { color: var(--accent); }
+  .m-grid span:nth-child(even) { color: var(--teal); }
+  .vec { font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
+  .res-note { margin-top: 8px; font-family: var(--mono); font-size: 9.5px; color: var(--muted); line-height: 1.7; }
+  .res-note b { color: var(--gold); font-weight: 400; }
+  .big-num { display: block; font-family: var(--mono); font-size: 27px; color: var(--gold); line-height: 1.15; margin: 2px 0 3px; }
+  .warn { color: var(--accent); }
+  .calc-line {
+    display: grid; grid-template-columns: 17px minmax(0, 1fr); gap: 6px;
+    font-family: var(--mono); font-size: 10px; line-height: 1.65;
+    color: var(--muted); padding: 2px 0;
+  }
+  .calc-n { color: var(--faint); font-size: 8px; padding-top: 1px; }
+  .calc-line .eq { font-size: 9.5px; }
+  .calc-line b { color: var(--ink-2); font-weight: 400; }
+
+  /* ============ Side controls ============ */
+  .side { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .panel { border: 1px solid var(--line); background: var(--panel); padding: 11px 12px 12px; }
+  .panel[hidden] { display: none; }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 8px;
+  }
+  .panel-head .k {
+    font-family: var(--mono); font-size: 8.5px; letter-spacing: .12em;
+    color: var(--muted); text-transform: uppercase;
+  }
+  .mini-btn {
+    height: 23px; padding: 0 8px; border: 1px solid var(--line);
+    background: transparent; color: var(--faint); font-size: 9.5px;
+    transition: border-color .2s, color .2s;
+  }
+  .mini-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .matrix-editor {
+    display: flex; align-items: stretch; gap: 5px;
+    padding: 8px 10px; background: var(--panel-2); border: 1px solid var(--line);
+  }
+  .bracket { width: 7px; border-top: 1px solid var(--muted); border-bottom: 1px solid var(--muted); position: relative; flex: none; }
+  .bracket::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--muted); }
+  .bracket.right { transform: scaleX(-1); }
+  .matrix-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; min-width: 0; }
+  .matrix-grid label {
+    display: flex; align-items: center; gap: 5px; min-width: 0;
+    padding: 2px 6px; background: rgba(0,0,0,.16);
+    border: 1px solid transparent; transition: border-color .2s;
+  }
+  .matrix-grid label:focus-within { border-color: var(--accent); }
+  .matrix-grid .entry-name { font-family: var(--mono); font-size: 8px; color: var(--faint); }
+  .matrix-grid input {
+    width: 100%; min-width: 0; padding: 0; border: 0; outline: 0;
+    background: transparent; color: var(--gold); text-align: right;
+    font-family: var(--mono); font-size: 15px;
+    -moz-appearance: textfield;
+  }
+  .matrix-grid input::-webkit-outer-spin-button,
+  .matrix-grid input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .presets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .preset {
+    height: 23px; padding: 0 7px; border: 1px solid var(--line);
+    background: transparent; color: var(--faint); font-size: 9px;
+    transition: border-color .2s, color .2s;
+  }
+  .preset:hover { border-color: var(--accent); color: var(--accent); }
+  .preset.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+  .vec-editor { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .vec-editor label { display: flex; align-items: center; gap: 5px; padding: 3px 7px; background: rgba(0,0,0,.16); border: 1px solid var(--line); }
+  .vec-editor .entry-name { font-family: var(--mono); font-size: 8px; color: var(--faint); }
+  .vec-editor input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--gold); font-family: var(--mono); font-size: 14px; text-align: right; }
+  .param-row { display: flex; align-items: center; gap: 9px; font-family: var(--mono); font-size: 9.5px; color: var(--muted); }
+  .param-row input[type=range] { flex: 1; }
+  .param-row output { color: var(--accent); min-width: 40px; text-align: right; }
+  .readouts { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); background: var(--panel); }
+  .ro { padding: 8px 10px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-width: 0; }
+  .ro:nth-child(2n) { border-right: 0; }
+  .ro:nth-last-child(-n+2) { border-bottom: 0; }
+  .ro .k { display: block; font-family: var(--mono); font-size: 8px; letter-spacing: .08em; color: var(--faint); text-transform: uppercase; }
+  .ro .v { display: block; font-family: var(--mono); font-size: 14px; line-height: 1.35; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ro .v.gold { color: var(--gold); }
+  .ro .v.teal { color: var(--teal); }
+  .ro .v.violet { color: var(--violet); }
+  .ro .v.coral { color: var(--accent); }
+  .toggles { display: flex; flex-wrap: wrap; gap: 6px 11px; padding: 1px 1px; }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; color: var(--muted); cursor: pointer; user-select: none; }
+  .toggle input { position: absolute; opacity: 0; pointer-events: none; }
+  .toggle .box { width: 11px; height: 11px; border: 1px solid var(--line-2); display: inline-grid; place-items: center; }
+  .toggle .box::after { content: ""; width: 4px; height: 4px; background: var(--accent); transform: scale(0); transition: transform .15s; }
+  .toggle input:checked + .box { border-color: var(--accent); }
+  .toggle input:checked + .box::after { transform: scale(1); }
+  .toggle:hover { color: var(--ink); }
+  .toggle[hidden] { display: none; }
+
+  /* ============ Responsive ============ */
+  @media (max-width: 1240px) {
+    .console { grid-template-columns: 164px minmax(0, 1fr) 304px; gap: 11px; }
+    .rail { font-size: 11px; }
+    .stage-title strong { font-size: 15px; }
+    .alg-cols { grid-template-columns: .9fr .9fr 1.15fr; }
+    .alg-body { font-size: 10.5px; }
+  }
+  @media (max-width: 1080px) {
+    .console { grid-template-columns: minmax(0, 1fr) 304px; }
+    .rail {
+      grid-column: 1 / -1; position: static; max-height: none; overflow: visible;
+      display: flex; align-items: center; gap: 10px; padding: 6px 8px;
+    }
+    .rail-head, .rail-foot { display: none; }
+    .op-list { display: flex; gap: 4px; padding: 0; overflow-x: auto; width: 100%; }
+    .op-group { display: flex; align-items: center; gap: 4px; margin: 0; }
+    .op-group-label { display: none; }
+    .op-btn { width: auto; white-space: nowrap; padding: 6px 8px; }
+    .op-btn .osym { display: none; }
+    .canvas-wrap { aspect-ratio: 1.45; }
+  }
+  @media (max-width: 860px) {
+    main { padding-top: calc(var(--nav-h) + 10px); }
+    .console { display: flex; flex-direction: column; gap: 9px; }
+    .rail { order: 0; }
+    .workbench { display: contents; }
+    .stage { order: 1; }
+    .flow { order: 2; }
+    .stage-readout { order: 3; }
+    .side { order: 4; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; }
+    .algebra { order: 5; }
+    .side .readouts, .side .panel.toggles-panel { grid-column: 1 / -1; }
+    .canvas-wrap { aspect-ratio: 1.3; }
+    .flow { grid-template-columns: 32px minmax(0, 1fr); }
+    .flow-scrub { grid-column: 1 / -1; padding-left: 2px; }
+    .alg-cols { grid-template-columns: 1fr 1fr; }
+    .alg-col:nth-child(3) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); padding-left: 0; padding-top: 10px; margin-top: 6px; }
+  }
+  @media (max-width: 620px) {
+    main { padding-inline: 12px; padding-bottom: 20px; }
+    .console { gap: 9px; }
+    .nav-meta .nav-pill { display: none; }
+    .rail { padding: 5px 6px; overflow: visible; }
+    .op-list { flex-wrap: wrap; overflow: visible; width: 100%; }
+    .op-btn { font-size: 10.5px; padding: 6px; flex: 0 0 auto; }
+    .stage-bar { height: 36px; padding-inline: 10px; }
+    .stage-title strong { font-size: 14px; }
+    .stage-step { font-size: 7.5px; }
+    .canvas-wrap { aspect-ratio: 1.02; }
+    .canvas-hint { display: none; }
+    .legend { gap: 5px 10px; font-size: 8.5px; padding: 7px 10px; }
+    .flow { padding: 6px 7px; gap: 7px; }
+    .step-btn { height: 25px; padding: 0 6px; font-size: 9px; }
+    .algebra { padding: 9px 10px 11px; }
+    .alg-cols { grid-template-columns: 1fr; }
+    .alg-col { padding-right: 0; padding-top: 8px; }
+    .alg-col + .alg-col { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; margin-top: 8px; }
+    .alg-col:nth-child(3) { margin-top: 8px; }
+    .side { grid-template-columns: minmax(0,1fr); }
+    .side .readouts, .side .panel.toggles-panel { grid-column: auto; }
+    .rail { width: 100%; }
+    .op-list { min-width: 0; }
+    .readouts { grid-template-columns: 1fr 1fr; }
+    .matrix-grid input { font-size: 16px; }
+    .ro .v { font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span>矩阵操作台</span>
+    </div>
+    <div class="nav-meta">
+      <span class="nav-pill">2×2</span>
+      <span class="nav-live"><i></i>实时</span>
+    </div>
+  </div>
+</header>
+
+<main class="console">
+  <aside class="rail">
+    <div class="rail-head"><span class="k">运算</span><span class="rail-live"><i></i>LIVE</span></div>
+    <div class="op-list" id="opList"></div>
+    <div class="rail-foot">2×2 REAL MATRICES</div>
+  </aside>
+
+  <section class="workbench">
+    <div class="stage">
+      <div class="stage-bar">
+        <div class="stage-title"><strong id="modeTitle">变换</strong><span class="ssym" id="modeSym">A</span></div>
+        <div class="stage-step" id="stageStep">01 / 02 · <b>恒等</b></div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="mainCanvas" aria-label="矩阵操作画布"></canvas>
+        <div class="canvas-badge" id="canvasBadge">det A = 0.76</div>
+        <div class="canvas-hint" id="canvasHint">拖动 Ae₁ / Ae₂</div>
+      </div>
+      <div class="legend" id="legend">
+        <span><i class="dot coral"></i>Ae₁</span>
+        <span><i class="dot teal"></i>Ae₂</span>
+        <span><i class="dot gold"></i>单位正方形像</span>
+        <span><i class="dot violet"></i>单位圆像</span>
+        <span><i class="dot ink"></i>网格</span>
+      </div>
+    </div>
+
+    <div class="flow">
+      <button class="play-btn" id="playFlow" type="button" aria-label="播放操作流程">▶</button>
+      <div class="flow-steps" id="flowSteps"></div>
+      <div class="flow-scrub">
+        <input type="range" id="flowRange" min="0" max="1" step="0.001" value="1" aria-label="操作流程进度">
+        <output id="flowOut">100%</output>
+      </div>
+    </div>
+
+    <div class="stage-readout">
+      <span class="sr-k">当前 M</span>
+      <span class="sr-m" id="stageMatrix"></span>
+      <span class="sr-k">det M</span>
+      <span class="sr-v" id="stageDet"></span>
+    </div>
+
+    <div class="algebra">
+      <div class="alg-head"><span>代数过程</span><span class="alg-op" id="algOp">A</span></div>
+      <div class="alg-cols">
+        <div class="alg-col">
+          <span class="alg-k">表达式 / Expression</span>
+          <div class="alg-body" id="algExpr"></div>
+        </div>
+        <div class="alg-col">
+          <span class="alg-k">结果 / Result</span>
+          <div class="alg-body" id="algResult"></div>
+        </div>
+        <div class="alg-col">
+          <span class="alg-k">计算 / Steps</span>
+          <div class="alg-body" id="algSteps"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="panel">
+      <div class="panel-head"><span class="k">MATRIX A</span><button class="mini-btn" id="randomA" type="button">随机 ↻</button></div>
+      <div class="matrix-editor">
+        <span class="bracket" aria-hidden="true"></span>
+        <div class="matrix-grid">
+          <label><span class="entry-name">a₁₁</span><input id="a00" type="number" step="0.1" value="1.2"></label>
+          <label><span class="entry-name">a₁₂</span><input id="a01" type="number" step="0.1" value="0.7"></label>
+          <label><span class="entry-name">a₂₁</span><input id="a10" type="number" step="0.1" value="0.2"></label>
+          <label><span class="entry-name">a₂₂</span><input id="a11" type="number" step="0.1" value="0.9"></label>
+        </div>
+        <span class="bracket right" aria-hidden="true"></span>
+      </div>
+      <div class="presets" id="presets">
+        <button class="preset" data-preset="identity" type="button">恒等</button>
+        <button class="preset" data-preset="rotate" type="button">旋转</button>
+        <button class="preset" data-preset="scale" type="button">拉伸</button>
+        <button class="preset" data-preset="shear" type="button">剪切</button>
+        <button class="preset" data-preset="reflect" type="button">反射</button>
+        <button class="preset" data-preset="project" type="button">投影</button>
+        <button class="preset" data-preset="squash" type="button">压扁</button>
+        <button class="preset" data-preset="spiral" type="button">螺旋</button>
+      </div>
+    </section>
+
+    <section class="panel" id="bPanel" hidden>
+      <div class="panel-head"><span class="k">MATRIX B</span><button class="mini-btn" id="randomB" type="button">随机 ↻</button></div>
+      <div class="matrix-editor">
+        <span class="bracket" aria-hidden="true"></span>
+        <div class="matrix-grid">
+          <label><span class="entry-name">b₁₁</span><input id="b00" type="number" step="0.1" value="0.82"></label>
+          <label><span class="entry-name">b₁₂</span><input id="b01" type="number" step="0.1" value="-0.57"></label>
+          <label><span class="entry-name">b₂₁</span><input id="b10" type="number" step="0.1" value="0.57"></label>
+          <label><span class="entry-name">b₂₂</span><input id="b11" type="number" step="0.1" value="0.82"></label>
+        </div>
+        <span class="bracket right" aria-hidden="true"></span>
+      </div>
+    </section>
+
+    <section class="panel" id="vPanel">
+      <div class="panel-head"><span class="k">VECTOR v</span><button class="mini-btn" id="randomV" type="button">随机 ↻</button></div>
+      <div class="vec-editor">
+        <label><span class="entry-name">x</span><input id="vx" type="number" step="0.1" value="1.35"></label>
+        <label><span class="entry-name">y</span><input id="vy" type="number" step="0.1" value="0.62"></label>
+      </div>
+    </section>
+
+    <section class="panel" id="paramPanel" hidden>
+      <div class="panel-head"><span class="k">参数</span></div>
+      <div id="params"></div>
+    </section>
+
+    <section class="readouts">
+      <div class="ro"><span class="k">det A</span><span class="v gold" id="roDet">—</span></div>
+      <div class="ro"><span class="k">trace A</span><span class="v teal" id="roTrace">—</span></div>
+      <div class="ro"><span class="k">rank</span><span class="v" id="roRank">—</span></div>
+      <div class="ro"><span class="k">定向</span><span class="v coral" id="roOrient">—</span></div>
+      <div class="ro"><span class="k">特征值</span><span class="v violet" id="roEigen">—</span></div>
+      <div class="ro"><span class="k">奇异值</span><span class="v" id="roSigma">—</span></div>
+    </section>
+
+    <section class="panel toggles-panel">
+      <div class="toggles">
+        <label class="toggle"><input type="checkbox" id="tGrid" checked><span class="box"></span>网格</label>
+        <label class="toggle"><input type="checkbox" id="tCircle" checked><span class="box"></span>单位圆</label>
+        <label class="toggle"><input type="checkbox" id="tEigen" checked><span class="box"></span>特征方向</label>
+        <label class="toggle"><input type="checkbox" id="tKernel"><span class="box"></span>核空间</label>
+        <label class="toggle"><input type="checkbox" id="tVector" checked><span class="box"></span>向量 v</label>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script>
+
+/* ====================== APP ====================== */
+(() => {
+'use strict';
+
+/* ---------- Math ---------- */
+const TAU = Math.PI * 2;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = t => t * t * (3 - 2 * t);
+const fmt = (x, n = 2) => {
+  if (!Number.isFinite(x)) return '∞';
+  if (Math.abs(x) < 0.0005) x = 0;
+  const s = x.toFixed(n);
+  return s.replace(/\.?0+$/, '') || '0';
+};
+const fmtSigned = (x, n = 2) => Math.abs(x) < 0.0005 ? '0' : (x > 0 ? '+' : '−') + fmt(Math.abs(x), n);
+const mul = (A, B) => [
+  A[0]*B[0] + A[1]*B[2], A[0]*B[1] + A[1]*B[3],
+  A[2]*B[0] + A[3]*B[2], A[2]*B[1] + A[3]*B[3]
+];
+const add = (A, B) => [A[0]+B[0], A[1]+B[1], A[2]+B[2], A[3]+B[3]];
+const sub = (A, B) => [A[0]-B[0], A[1]-B[1], A[2]-B[2], A[3]-B[3]];
+const sc = (c, A) => [c*A[0], c*A[1], c*A[2], c*A[3]];
+const det = A => A[0]*A[3] - A[1]*A[2];
+const tr = A => A[0] + A[3];
+const inv = A => { const d = det(A); return [A[3]/d, -A[1]/d, -A[2]/d, A[0]/d]; };
+const transpose = A => [A[0], A[2], A[1], A[3]];
+const apply = (A, x, y) => [A[0]*x + A[1]*y, A[2]*x + A[3]*y];
+const I = [1,0,0,1];
+const ZERO = [0,0,0,0];
+const mix = (A, B, t) => [lerp(A[0],B[0],t), lerp(A[1],B[1],t), lerp(A[2],B[2],t), lerp(A[3],B[3],t)];
+const norm = A => Math.hypot(A[0], A[1], A[2], A[3]);
+const rank = A => (Math.abs(det(A)) > 1e-8 * Math.max(1, norm(A)) ? 2 : (norm(A) > 1e-10 ? 1 : 0));
+
+const rotation = th => [Math.cos(th), -Math.sin(th), Math.sin(th), Math.cos(th)];
+const scaling = (sx, sy) => [sx, 0, 0, sy];
+const shear = (kx, ky = 0) => [1, kx, ky, 1];
+const reflection = th => [Math.cos(2*th), Math.sin(2*th), Math.sin(2*th), -Math.cos(2*th)];
+const projection = th => { const c = Math.cos(th), s = Math.sin(th); return [c*c, c*s, c*s, s*s]; };
+
+function matPow(A, n) {
+  let R = I.slice();
+  for (let i = 0; i < n; i++) R = mul(R, A);
+  return R;
+}
+function matExp(A, scale = 1) {
+  let B = sc(scale, A);
+  let k = 0;
+  while (norm(B) > 0.5 && k < 12) { B = sc(0.5, B); k++; }
+  let term = I.slice(), sum = I.slice();
+  for (let i = 1; i <= 18; i++) { term = sc(1/i, mul(term, B)); sum = add(sum, term); }
+  for (let i = 0; i < k; i++) sum = mul(sum, sum);
+  return sum;
+}
+function eigen(A) {
+  const p = tr(A), d = det(A), disc = p*p - 4*d;
+  if (disc >= -1e-10) {
+    const s = Math.sqrt(Math.max(0, disc));
+    const l1 = (p + s) / 2, l2 = (p - s) / 2;
+    const vec = l => {
+      let x = A[1], y = l - A[0];
+      if (Math.hypot(x, y) < 1e-9) { x = l - A[3]; y = A[2]; }
+      if (Math.hypot(x, y) < 1e-9) { x = 1; y = 0; }
+      const n = Math.hypot(x, y); return [x/n, y/n];
+    };
+    return { real: true, l1, l2, v1: vec(l1), v2: vec(l2) };
+  }
+  return { real: false, re: p/2, im: Math.sqrt(-disc)/2 };
+}
+function svd(A) {
+  const p = A[0]*A[0] + A[2]*A[2];
+  const q = A[0]*A[1] + A[2]*A[3];
+  const r = A[1]*A[1] + A[3]*A[3];
+  const th = 0.5 * Math.atan2(2*q, p - r);
+  const c = Math.cos(th), s = Math.sin(th);
+  const mu1 = (p+r)/2 + Math.hypot((p-r)/2, q);
+  const mu2 = (p+r)/2 - Math.hypot((p-r)/2, q);
+  const s1 = Math.sqrt(Math.max(0, mu1)), s2 = Math.sqrt(Math.max(0, mu2));
+  const v1 = [c, s], v2 = [-s, c];
+  let u1 = [0,0], u2 = [0,0];
+  if (s1 > 1e-9) u1 = apply(A, c, s).map(z => z/s1);
+  if (s2 > 1e-9) u2 = apply(A, -s, c).map(z => z/s2);
+  if (s1 < 1e-9) u1 = [1,0];
+  if (s2 < 1e-9) u2 = [-u1[1], u1[0]];
+  return { s1, s2, v1, v2, u1, u2, V: [v1[0], v2[0], v1[1], v2[1]], U: [u1[0], u2[0], u1[1], u2[1]], S: [s1,0,0,s2] };
+}
+function lu(A) {
+  const [a,b,c,d] = A;
+  if (Math.abs(a) < 1e-9) return null;
+  const l21 = c/a;
+  const L = [1,0,l21,1];
+  const U = [a,b,0,d - l21*b];
+  return { L, U };
+}
+
+/* ---------- Palette & canvas helpers ---------- */
+const C = {
+  bg: '#0b110e',
+  grid: 'rgba(238,231,214,0.075)',
+  gridAxis: 'rgba(238,231,214,0.17)',
+  morph: 'rgba(103,224,189,0.28)',
+  morphSoft: 'rgba(103,224,189,0.13)',
+  ghost: 'rgba(238,231,214,0.12)',
+  gold: '#e8c26b',
+  goldFill: 'rgba(232,194,107,0.13)',
+  coral: '#f1765a',
+  teal: '#67e0bd',
+  violet: '#b9a4e8',
+  ink: '#eee7d6',
+  muted: '#8b958c',
+  faint: '#5b665e'
+};
+
+function fit(canvas) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const r = canvas.getBoundingClientRect();
+  const w = Math.max(1, r.width), h = Math.max(1, r.height);
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function makeView(x0, y0, w, h, span = 3.25) {
+  const s = Math.min(w, h) / (span * 2);
+  return {
+    x0, y0, w, h, s,
+    cx: x0 + w/2, cy: y0 + h/2,
+    X: x => x0 + w/2 + x*s,
+    Y: y => y0 + h/2 - y*s,
+    clip(ctx) { ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip(); }
+  };
+}
+function bgFill(ctx, w, h) {
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, w, h);
+  const g = ctx.createRadialGradient(w/2, h/2, 0, w/2, h/2, Math.max(w,h)*.7);
+  g.addColorStop(0, 'rgba(103,224,189,0.035)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+}
+function line(ctx, x1, y1, x2, y2, color, width = 1, dash = null) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  ctx.strokeStyle = color; ctx.lineWidth = width;
+  if (dash) ctx.setLineDash(dash);
+  ctx.stroke();
+  ctx.restore();
+}
+function poly(ctx, pts, fill, stroke, width = 1, dash = null) {
+  if (!pts.length) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; if (dash) ctx.setLineDash(dash); ctx.stroke(); }
+  ctx.restore();
+}
+function dot(ctx, x, y, r, color, ring = null) {
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
+  ctx.fillStyle = color; ctx.fill();
+  if (ring) { ctx.strokeStyle = ring; ctx.lineWidth = 1.5; ctx.stroke(); }
+  ctx.restore();
+}
+function arrow(ctx, x1, y1, x2, y2, color, width = 1.6, head = 7) {
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  if (len < 2) return;
+  const h = Math.min(head, len * 0.42);
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - h*Math.cos(ang - .36), y2 - h*Math.sin(ang - .36));
+  ctx.lineTo(x2 - h*Math.cos(ang + .36), y2 - h*Math.sin(ang + .36));
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+  ctx.restore();
+}
+function text(ctx, str, x, y, color, size = 10, align = 'left', mono = true, weight = 400) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.font = `${weight} ${size}px ${mono ? 'var(--mono), "DejaVu Sans Mono", monospace' : '"Noto Sans CJK SC", sans-serif'}`;
+  ctx.font = `${weight} ${size}px ${mono ? '"DejaVu Sans Mono", monospace' : '"Noto Sans CJK SC", sans-serif'}`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(str, x, y);
+  ctx.restore();
+}
+function tag(ctx, str, x, y, color, bg = 'rgba(10,14,12,.78)', size = 9) {
+  ctx.save();
+  ctx.font = `${size}px "DejaVu Sans Mono", monospace`;
+  const w = ctx.measureText(str).width;
+  ctx.fillStyle = bg;
+  ctx.fillRect(x, y - 8, w + 9, 16);
+  ctx.strokeStyle = 'rgba(238,231,214,.12)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + .5, y - 7.5, w + 8, 15);
+  ctx.fillStyle = color;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(str, x + 4.5, y + .5);
+  ctx.restore();
+}
+
+/* ---------- Scene drawing ---------- */
+function drawStaticGrid(ctx, view, color = C.grid, step = 1, span = 6) {
+  ctx.save(); view.clip(ctx);
+  for (let k = -span; k <= span; k += step) {
+    if (Math.abs(k) < 1e-9) continue;
+    line(ctx, view.X(k), view.Y(-span), view.X(k), view.Y(span), color, 1);
+    line(ctx, view.X(-span), view.Y(k), view.X(span), view.Y(k), color, 1);
+  }
+  line(ctx, view.X(-span), view.Y(0), view.X(span), view.Y(0), C.gridAxis, 1);
+  line(ctx, view.X(0), view.Y(-span), view.X(0), view.Y(span), C.gridAxis, 1);
+  ctx.restore();
+}
+function drawMorphGrid(ctx, view, M, color = C.morph, span = 5, axes = true) {
+  ctx.save(); view.clip(ctx);
+  ctx.beginPath();
+  for (let k = -span; k <= span; k++) {
+    if (Math.abs(k) < 1e-9) continue;
+    let p = apply(M, -span, k), q = apply(M, span, k);
+    ctx.moveTo(view.X(p[0]), view.Y(p[1])); ctx.lineTo(view.X(q[0]), view.Y(q[1]));
+    p = apply(M, k, -span); q = apply(M, k, span);
+    ctx.moveTo(view.X(p[0]), view.Y(p[1])); ctx.lineTo(view.X(q[0]), view.Y(q[1]));
+  }
+  ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.stroke();
+  if (axes) {
+    ctx.beginPath();
+    let p = apply(M, -span, 0), q = apply(M, span, 0);
+    ctx.moveTo(view.X(p[0]), view.Y(p[1])); ctx.lineTo(view.X(q[0]), view.Y(q[1]));
+    p = apply(M, 0, -span); q = apply(M, 0, span);
+    ctx.moveTo(view.X(p[0]), view.Y(p[1])); ctx.lineTo(view.X(q[0]), view.Y(q[1]));
+    ctx.strokeStyle = 'rgba(103,224,189,0.52)'; ctx.lineWidth = 1.15; ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawSquare(ctx, view, M, opts = {}) {
+  const pts = [[0,0],[1,0],[1,1],[0,1]].map(([x,y]) => { const p = apply(M,x,y); return [view.X(p[0]), view.Y(p[1])]; });
+  poly(ctx, pts, opts.fill ?? C.goldFill, opts.stroke ?? 'rgba(232,194,107,.75)', opts.width ?? 1.3);
+  return pts;
+}
+function drawCircleImage(ctx, view, M, opts = {}) {
+  ctx.save(); view.clip(ctx);
+  ctx.beginPath();
+  for (let i = 0; i <= 128; i++) {
+    const a = i/128*TAU, p = apply(M, Math.cos(a), Math.sin(a));
+    const x = view.X(p[0]), y = view.Y(p[1]);
+    i ? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+  }
+  ctx.strokeStyle = opts.color ?? 'rgba(185,164,232,.8)';
+  ctx.lineWidth = opts.width ?? 1.2;
+  if (opts.dash) ctx.setLineDash(opts.dash);
+  ctx.stroke(); ctx.restore();
+}
+function drawOriginalSquare(ctx, view, M = I) {
+  const pts = [[0,0],[1,0],[1,1],[0,1]].map(([x,y]) => { const p = apply(M,x,y); return [view.X(p[0]), view.Y(p[1])]; });
+  poly(ctx, pts, null, 'rgba(238,231,214,.25)', 1, [3,4]);
+}
+function drawBasis(ctx, view, M, opts = {}) {
+  const o = [view.X(0), view.Y(0)];
+  const p1 = apply(M, 1, 0), p2 = apply(M, 0, 1);
+  const c1 = opts.c1 ?? C.coral, c2 = opts.c2 ?? C.teal;
+  arrow(ctx, o[0], o[1], view.X(p1[0]), view.Y(p1[1]), c1, opts.width ?? 1.8, opts.head ?? 7);
+  arrow(ctx, o[0], o[1], view.X(p2[0]), view.Y(p2[1]), c2, opts.width ?? 1.8, opts.head ?? 7);
+  dot(ctx, o[0], o[1], 2.4, C.ink);
+  return { o, p1, p2 };
+}
+function drawEigenLines(ctx, view, A, opts = {}) {
+  const e = eigen(A);
+  if (!e.real) return null;
+  const scalar = Math.abs(A[0]-A[3]) < 1e-7 && Math.abs(A[1]) < 1e-7 && Math.abs(A[2]) < 1e-7;
+  if (scalar) return e;
+  const repeated = Math.abs(e.l1 - e.l2) < 1e-7;
+  const span = opts.span ?? 4.2;
+  const cols = [opts.c1 ?? 'rgba(185,164,232,.65)', opts.c2 ?? 'rgba(185,164,232,.4)'];
+  const lines = repeated ? [[e.v1, e.l1]] : [[e.v1, e.l1], [e.v2, e.l2]];
+  lines.forEach(([v, l], i) => {
+    const p = [v[0]*span, v[1]*span], q = [-v[0]*span, -v[1]*span];
+    line(ctx, view.X(q[0]), view.Y(q[1]), view.X(p[0]), view.Y(p[1]), cols[i], 1, [5,5]);
+    const hx = view.X(v[0]*2.55), hy = view.Y(v[1]*2.55);
+    if (opts.labels) text(ctx, repeated ? `λ=${fmt(l)} 重根` : `λ${i+1}=${fmt(l)}`, hx + 8, hy - 8, C.violet, 8.5);
+  });
+  return e;
+}
+function drawSampleVector(ctx, view, A, v, opts = {}) {
+  const o = [view.X(0), view.Y(0)];
+  const p = apply(A, v[0], v[1]);
+  arrow(ctx, o[0], o[1], view.X(v[0]), view.Y(v[1]), 'rgba(238,231,214,.38)', 1.1, 5);
+  arrow(ctx, o[0], o[1], view.X(p[0]), view.Y(p[1]), opts.color ?? C.gold, 1.7, 6);
+  dot(ctx, view.X(p[0]), view.Y(p[1]), 2.8, opts.color ?? C.gold);
+  if (opts.label) text(ctx, opts.label, view.X(p[0]) + 8, view.Y(p[1]) + 11, opts.color ?? C.gold, 9.5);
+}
+function drawKernel(ctx, view, A, opts = {}) {
+  if (Math.abs(det(A)) > 1e-5) return null;
+  let v = Math.abs(A[0]) > 1e-8 ? [A[1], -A[0]] : (Math.abs(A[2]) > 1e-8 ? [A[3], -A[2]] : null);
+  if (!v) return null;
+  const n = Math.hypot(v[0], v[1]); v = [v[0]/n, v[1]/n];
+  const span = 4;
+  line(ctx, view.X(-v[0]*span), view.Y(-v[1]*span), view.X(v[0]*span), view.Y(v[1]*span), opts.color ?? 'rgba(241,118,90,.7)', 1.4, [6,4]);
+  text(ctx, 'ker A', view.X(v[0]*2.3)+6, view.Y(v[1]*2.3)-6, opts.color ?? C.coral, 8.5);
+  return v;
+}
+function drawAll(ctx, view, A, opts = {}) {
+  if (opts.staticGrid !== false) drawStaticGrid(ctx, view, C.grid);
+  if (opts.grid !== false) drawMorphGrid(ctx, view, A, opts.gridColor ?? C.morph);
+  if (opts.circle) {
+    drawCircleImage(ctx, view, I, { color: 'rgba(238,231,214,.16)', dash: [3,5] });
+    drawCircleImage(ctx, view, A, { color: opts.circleColor ?? 'rgba(185,164,232,.8)' });
+  }
+  if (opts.square !== false) { drawOriginalSquare(ctx, view); drawSquare(ctx, view, A); }
+  if (opts.eigen) drawEigenLines(ctx, view, A, { labels: opts.labels });
+  if (opts.kernel) drawKernel(ctx, view, A);
+  if (opts.basis !== false) drawBasis(ctx, view, A);
+}
+
+
+/* ---------- Console state ---------- */
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S = {
+  mode: 'transform',
+  A: [1.2, 0.7, 0.2, 0.9],
+  B: [0.82, -0.57, 0.57, 0.82],
+  v: [1.35, 0.62],
+  c: 1.4,
+  progress: 1,
+  show: { grid: true, circle: true, eigen: true, kernel: false, vector: true },
+  drag: null,
+  playing: false
+};
+const $ = id => document.getElementById(id);
+const canvas = $('mainCanvas');
+
+/* ---------- Algebra formatting ---------- */
+const rowOf = (M, i) => i === 0 ? [M[0], M[1]] : [M[2], M[3]];
+const colOf = (M, j) => j === 0 ? [M[0], M[2]] : [M[1], M[3]];
+const dotv = (a, b) => a[0] * b[0] + a[1] * b[1];
+
+function mHTML(M) {
+  return `<span class="matrix"><span class="m-bracket"></span><span class="m-grid">${M.map(v => `<span>${fmt(v)}</span>`).join('')}</span><span class="m-bracket right"></span></span>`;
+}
+function vHTML(v) { return `<span class="vec">(${fmt(v[0])}, ${fmt(v[1])})</span>`; }
+function mrow(label, M) { return `<div class="formula-row"><span class="f-label">${label}</span>${mHTML(M)}</div>`; }
+function vrow(label, v) { return `<div class="formula-row"><span class="f-label">${label}</span>${vHTML(v)}</div>`; }
+function calcList(lines) {
+  return lines.map((line, i) => `<div class="calc-line"><span class="calc-n">${String(i + 1).padStart(2, '0')}</span><span>${line}</span></div>`).join('');
+}
+function detCalc(A) {
+  return `det A = ${fmt(A[0])}·${fmt(A[3])} − ${fmt(A[1])}·${fmt(A[2])} = <span class="eq">${fmt(det(A))}</span>`;
+}
+function eigenDecomp(A) {
+  const e = eigen(A);
+  if (!e.real) return null;
+  const scalar = Math.abs(A[0] - A[3]) < 1e-7 && Math.abs(A[1]) < 1e-7 && Math.abs(A[2]) < 1e-7;
+  if (scalar) return { e, P: I.slice(), L: [e.l1, 0, 0, e.l2], Pi: I.slice(), scalar: true };
+  const P = [e.v1[0], e.v2[0], e.v1[1], e.v2[1]];
+  if (Math.abs(det(P)) < 1e-7) return null;
+  return { e, P, L: [e.l1, 0, 0, e.l2], Pi: inv(P) };
+}
+function powerN(p) { return 1 + Math.min(4, Math.floor(clamp(p, 0, 1) * 4 + 1e-9)); }
+function stageNow(p) {
+  const m = currentMode();
+  const n = m.steps(S).length;
+  if (m.segmentSteps) return Math.min(n - 1, Math.floor(clamp(p, 0, 1) * n + 1e-9));
+  if (m.stageMode === 'round') return Math.min(n - 1, Math.round(clamp(p, 0, 1) * (n - 1)));
+  return Math.min(n - 1, Math.floor(clamp(p, 0, 1) * (n - 1) + 1e-9));
+}
+function kappaText(d) {
+  if (d.s1 < 1e-9 && d.s2 < 1e-9) return '—';
+  if (d.s2 < 1e-9) return '∞';
+  return fmt(d.s1 / d.s2);
+}
+function flowAnimated() {
+  const m = currentMode();
+  if (m.id === 'inverse' && Math.abs(det(S.A)) < 1e-7) return false;
+  if (m.id === 'eigen') {
+    const D = eigenDecomp(S.A);
+    if (!D || D.scalar) return false;
+  }
+  return true;
+}
+
+/* ---------- Operation modes ---------- */
+const modes = [
+  {
+    id: 'transform', group: '基础', name: '变换', sym: 'A', usesV: true, span: 2.6,
+    stageMode: 'round',
+    steps: () => ['恒等', 'A'],
+    draw(ctx, view, s, p) {
+      const M = mix(I, s.A, smooth(p));
+      drawAll(ctx, view, M, { circle: s.show.circle, eigen: s.show.eigen, kernel: s.show.kernel, square: true, staticGrid: s.show.grid, grid: s.show.grid });
+      if (s.show.vector) drawSampleVector(ctx, view, M, s.v, { label: 'Av' });
+      if (p < .999) tag(ctx, `t = ${fmt(p)}`, 10, 17, C.gold);
+    },
+    algebra(s) {
+      const A = s.A, v = s.v, Av = apply(A, v[0], v[1]), d = det(A);
+      return {
+        expr: `${mrow('A', A)}<div class="formula-row"><span class="f-label">v</span>${vHTML(v)}<span class="f-op">→</span><span class="f-label">Av</span>${vHTML(Av)}</div>`,
+        result: `${mrow('A', A)}<div class="res-note">det A = <b>${fmt(d)}</b><br>面积 × <b>${fmt(Math.abs(d))}</b></div>`,
+        calc: calcList([
+          `Ae₁ = (${fmt(A[0])}, ${fmt(A[2])})`,
+          `Ae₂ = (${fmt(A[1])}, ${fmt(A[3])})`,
+          `Av = (${fmt(A[0])}·${fmt(v[0])} + ${fmt(A[1])}·${fmt(v[1])}, ${fmt(A[2])}·${fmt(v[0])} + ${fmt(A[3])}·${fmt(v[1])})`,
+          `Av = ${vHTML(Av)}`,
+          detCalc(A)
+        ])
+      };
+    },
+    badge: s => `det A = ${fmt(det(s.A))}`
+  },
+  {
+    id: 'scalar', group: '基础', name: '数乘', sym: 'cA', span: 2.5, param: 'c',
+    stageMode: 'round',
+    steps: () => ['A', 'cA'],
+    draw(ctx, view, s, p) {
+      const M = mix(s.A, sc(s.c, s.A), smooth(p));
+      drawAll(ctx, view, M, { circle: s.show.circle, eigen: s.show.eigen, kernel: s.show.kernel, square: true, staticGrid: s.show.grid, grid: s.show.grid });
+      tag(ctx, `c = ${fmt(s.c)}`, 10, 17, C.gold);
+    },
+    algebra(s) {
+      const A = s.A, c = s.c, M = sc(c, A), d = det(M);
+      return {
+        expr: `${mrow('A', A)}<div class="formula-row"><span class="f-label">c</span><span class="eq">${fmt(c)}</span><span class="f-op">·</span><span class="f-label">cA</span>${mHTML(M)}</div>`,
+        result: `${mrow('cA', M)}<div class="res-note">det(cA) = c²·detA = <b>${fmt(d)}</b><br>面积 × <b>${fmt(Math.abs(d))}</b></div>`,
+        calc: calcList([
+          `c·a₁₁ = ${fmt(c)}·${fmt(A[0])} = ${fmt(M[0])}`,
+          `c·a₁₂ = ${fmt(c)}·${fmt(A[1])} = ${fmt(M[1])}`,
+          `c·a₂₁ = ${fmt(c)}·${fmt(A[2])} = ${fmt(M[2])}`,
+          `c·a₂₂ = ${fmt(c)}·${fmt(A[3])} = ${fmt(M[3])}`,
+          `det(cA) = ${fmt(c)}²·${fmt(det(A))} = ${fmt(d)}`
+        ])
+      };
+    },
+    badge: s => `c = ${fmt(s.c)} · det(cA) = ${fmt(det(sc(s.c, s.A)))}`
+  },
+  {
+    id: 'power', group: '基础', name: '幂', sym: 'Aⁿ', span: 2.7,
+    steps: () => ['A¹', 'A²', 'A³', 'A⁴', 'A⁵'],
+    draw(ctx, view, s, p) {
+      const n = powerN(p), M = matPow(s.A, n);
+      drawAll(ctx, view, M, { circle: s.show.circle, eigen: s.show.eigen, kernel: s.show.kernel, square: true, staticGrid: s.show.grid, grid: s.show.grid });
+      let pt = [1, 0];
+      ctx.save(); view.clip(ctx);
+      for (let k = 1; k <= n; k++) {
+        const next = apply(s.A, pt[0], pt[1]);
+        line(ctx, view.X(pt[0]), view.Y(pt[1]), view.X(next[0]), view.Y(next[1]), 'rgba(232,194,107,.45)', 1, [3, 3]);
+        dot(ctx, view.X(next[0]), view.Y(next[1]), 2.4, 'rgba(232,194,107,.85)');
+        pt = next;
+      }
+      ctx.restore();
+      tag(ctx, `A^${n}`, 10, 17, C.gold);
+    },
+    algebra(s, p) {
+      const n = powerN(p), M = matPow(s.A, n), d = det(s.A);
+      return {
+        expr: `${mrow('A', s.A)}<div class="formula-row"><span class="f-op">→</span><span class="f-label">A^${n}</span>${mHTML(M)}</div>`,
+        result: `${mrow(`A^${n}`, M)}<div class="res-note">det = <b>${fmt(det(M))}</b><br>trace = <b>${fmt(tr(M))}</b><br>det(Aⁿ) = det(A)ⁿ</div>`,
+        calc: calcList([
+          `A² = A·A = ${mHTML(matPow(s.A, 2))}`,
+          `det(Aⁿ) = ${fmt(d)}^${n} = ${fmt(Math.pow(d, n))}`,
+          `Aⁿe₁ = (${fmt(M[0])}, ${fmt(M[2])})`,
+          `Aⁿe₂ = (${fmt(M[1])}, ${fmt(M[3])})`
+        ])
+      };
+    },
+    badge: (s, p) => `A^${powerN(p)} · det = ${fmt(det(matPow(s.A, powerN(p))))}`
+  },
+  {
+    id: 'add', group: '组合', name: '加法', sym: 'A+B', usesB: true, usesV: true, span: 2.8,
+    steps: () => ['A v', 'B v', '(A+B)v'],
+    draw(ctx, view, s, p) {
+      const st = Math.min(2, Math.floor(clamp(p, 0, 1) * 2 + 1e-9));
+      const M = st === 0 ? s.A : st === 1 ? s.B : add(s.A, s.B);
+      drawAll(ctx, view, M, { circle: false, eigen: false, kernel: false, square: true, basis: false, staticGrid: s.show.grid, grid: s.show.grid });
+      const o = [view.X(0), view.Y(0)];
+      const Av = apply(s.A, s.v[0], s.v[1]), Bv = apply(s.B, s.v[0], s.v[1]), Mv = apply(add(s.A, s.B), s.v[0], s.v[1]);
+      const A1 = [view.X(Av[0]), view.Y(Av[1])], B1 = [view.X(Bv[0]), view.Y(Bv[1])], M1 = [view.X(Mv[0]), view.Y(Mv[1])];
+      if (s.show.vector) {
+        arrow(ctx, o[0], o[1], view.X(s.v[0]), view.Y(s.v[1]), 'rgba(238,231,214,.28)', 1, 4);
+        if (st === 0) {
+          arrow(ctx, o[0], o[1], A1[0], A1[1], C.coral, 1.9, 7);
+          text(ctx, 'Av', A1[0] + 7, A1[1] - 7, C.coral, 9.5);
+        } else if (st === 1) {
+          arrow(ctx, o[0], o[1], B1[0], B1[1], C.teal, 1.9, 7);
+          text(ctx, 'Bv', B1[0] + 7, B1[1] - 7, C.teal, 9.5);
+        } else {
+          arrow(ctx, o[0], o[1], A1[0], A1[1], C.coral, 1.7, 6);
+          arrow(ctx, o[0], o[1], B1[0], B1[1], C.teal, 1.7, 6);
+          line(ctx, A1[0], A1[1], M1[0], M1[1], 'rgba(232,194,107,.6)', 1, [4, 3]);
+          line(ctx, B1[0], B1[1], M1[0], M1[1], 'rgba(232,194,107,.6)', 1, [4, 3]);
+          arrow(ctx, o[0], o[1], M1[0], M1[1], C.gold, 2, 7);
+          text(ctx, 'Av', A1[0] + 7, A1[1] - 7, C.coral, 9.5);
+          text(ctx, 'Bv', B1[0] + 7, B1[1] - 7, C.teal, 9.5);
+          text(ctx, '(A+B)v', M1[0] + 7, M1[1] + 11, C.gold, 9.5);
+        }
+      }
+      tag(ctx, st === 0 ? 'A v' : st === 1 ? 'B v' : '(A+B)v', 10, 17, st === 0 ? C.coral : st === 1 ? C.teal : C.gold);
+    },
+    algebra(s) {
+      const A = s.A, B = s.B, M = add(A, B), v = s.v;
+      const Av = apply(A, v[0], v[1]), Bv = apply(B, v[0], v[1]), Mv = apply(M, v[0], v[1]);
+      return {
+        expr: `${mrow('A', A)}<span class="f-op">+</span>${mrow('B', B)}<span class="f-op">=</span>${mrow('A+B', M)}<div class="formula-row"><span class="f-label">(A+B)v</span><span class="f-op">=</span><span class="f-label">Av</span><span class="f-op">+</span><span class="f-label">Bv</span></div>`,
+        result: `${mrow('A+B', M)}<div class="res-note">(A+B)v = ${vHTML(Mv)}<br>det(A+B) = <b>${fmt(det(M))}</b></div>`,
+        calc: calcList([
+          `Av = (${fmt(Av[0])}, ${fmt(Av[1])})`,
+          `Bv = (${fmt(Bv[0])}, ${fmt(Bv[1])})`,
+          `Av + Bv = (${fmt(Av[0] + Bv[0])}, ${fmt(Av[1] + Bv[1])})`,
+          `(A+B)₁₁ = ${fmt(A[0])} + ${fmt(B[0])} = ${fmt(M[0])}`,
+          `(A+B)₁₂ = ${fmt(A[1])} + ${fmt(B[1])} = ${fmt(M[1])}`,
+          `(A+B)₂₁ = ${fmt(A[2])} + ${fmt(B[2])} = ${fmt(M[2])}`,
+          `(A+B)₂₂ = ${fmt(A[3])} + ${fmt(B[3])} = ${fmt(M[3])}`,
+          `det(A+B) = ${fmt(det(M))}`,
+          `detA + detB = ${fmt(det(A) + det(B))}`
+        ])
+      };
+    },
+    badge: s => `det(A+B) = ${fmt(det(add(s.A, s.B)))}`
+  },
+  {
+    id: 'compose', group: '组合', name: '复合', sym: 'AB', usesB: true, usesV: true, span: 2.7,
+    steps: () => ['原始', 'B v', 'A(Bv)'],
+    draw(ctx, view, s, p) {
+      const A = s.A, B = s.B, AB = mul(A, B);
+      const q = p * 2;
+      const M = q < 1 ? mix(I, B, smooth(q)) : mix(B, AB, smooth(q - 1));
+      drawAll(ctx, view, M, { circle: s.show.circle, eigen: false, kernel: s.show.kernel, square: true, staticGrid: s.show.grid, grid: s.show.grid });
+      const Bv = apply(B, s.v[0], s.v[1]), ABv = apply(A, Bv[0], Bv[1]);
+      const o = [view.X(0), view.Y(0)];
+      const b1 = [view.X(Bv[0]), view.Y(Bv[1])], b2 = [view.X(ABv[0]), view.Y(ABv[1])];
+      if (s.show.vector) {
+        arrow(ctx, o[0], o[1], view.X(s.v[0]), view.Y(s.v[1]), 'rgba(238,231,214,.28)', 1, 4);
+        if (p > .12) arrow(ctx, o[0], o[1], b1[0], b1[1], C.teal, 1.7, 6);
+        if (p > .5) {
+          line(ctx, b1[0], b1[1], b2[0], b2[1], 'rgba(232,194,107,.5)', 1, [4, 3]);
+          arrow(ctx, o[0], o[1], b2[0], b2[1], C.gold, 2, 7);
+        }
+        text(ctx, 'v', view.X(s.v[0]) + 7, view.Y(s.v[1]) + 11, C.faint, 9.5);
+        if (p > .12) text(ctx, 'Bv', b1[0] + 7, b1[1] - 7, C.teal, 9.5);
+        if (p > .5) text(ctx, 'A(Bv)', b2[0] + 7, b2[1] + 11, C.gold, 9.5);
+      }
+      const st = Math.min(2, Math.floor(clamp(p, 0, 1) * 2 + 1e-9));
+      tag(ctx, st === 0 ? '原始' : st === 1 ? 'B v' : 'A(Bv)', 10, 17, st === 0 ? C.muted : st === 1 ? C.teal : C.gold);
+    },
+    algebra(s) {
+      const A = s.A, B = s.B, AB = mul(A, B), v = s.v;
+      const Bv = apply(B, v[0], v[1]), ABv = apply(A, Bv[0], Bv[1]);
+      return {
+        expr: `${mrow('A', A)}<span class="f-op">·</span>${mrow('B', B)}<span class="f-op">=</span>${mrow('AB', AB)}<div class="formula-row"><span class="f-label">(AB)v</span><span class="f-op">=</span><span class="f-label">A(Bv)</span></div>`,
+        result: `${mrow('AB', AB)}<div class="res-note">Bv = ${vHTML(Bv)}<br>A(Bv) = ${vHTML(ABv)}<br>det(AB) = <b>${fmt(det(AB))}</b></div>`,
+        calc: calcList([
+          `AB₁₁ = ${fmt(A[0])}·${fmt(B[0])} + ${fmt(A[1])}·${fmt(B[2])} = ${fmt(AB[0])}`,
+          `AB₁₂ = ${fmt(A[0])}·${fmt(B[1])} + ${fmt(A[1])}·${fmt(B[3])} = ${fmt(AB[1])}`,
+          `AB₂₁ = ${fmt(A[2])}·${fmt(B[0])} + ${fmt(A[3])}·${fmt(B[2])} = ${fmt(AB[2])}`,
+          `AB₂₂ = ${fmt(A[2])}·${fmt(B[1])} + ${fmt(A[3])}·${fmt(B[3])} = ${fmt(AB[3])}`,
+          `Bv = (${fmt(B[0])}·${fmt(v[0])} + ${fmt(B[1])}·${fmt(v[1])}, ${fmt(B[2])}·${fmt(v[0])} + ${fmt(B[3])}·${fmt(v[1])})`,
+          `A(Bv) = (${fmt(ABv[0])}, ${fmt(ABv[1])})`,
+          `det(AB) = detA·detB = ${fmt(det(A))}·${fmt(det(B))} = ${fmt(det(AB))}`
+        ])
+      };
+    },
+    badge: s => `det(AB) = ${fmt(det(mul(s.A, s.B)))}`
+  },
+  {
+    id: 'transpose', group: '结构', name: '转置', sym: 'Aᵀ', span: 2.0,
+    stageMode: 'round',
+    steps: () => ['A', 'Aᵀ'],
+    draw(ctx, view, s, p) {
+      const w = view.w, h = view.h, gap = 18, vw = (w - gap) / 2;
+      const vL = makeView(0, 0, vw, h, 2.0);
+      const vR = makeView(vw + gap, 0, vw, h, 2.0);
+      line(ctx, vw + gap / 2, 0, vw + gap / 2, h, 'rgba(238,231,214,.13)', 1);
+      const al = lerp(1, .32, p), ar = lerp(.32, 1, p);
+      ctx.save(); ctx.globalAlpha = al; ctx.beginPath(); ctx.rect(0, 0, vw, h); ctx.clip();
+      drawAll(ctx, vL, s.A, { circle: false, eigen: false, square: true, basis: true, staticGrid: s.show.grid, grid: s.show.grid });
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha = ar; ctx.beginPath(); ctx.rect(vw + gap, 0, vw, h); ctx.clip();
+      drawAll(ctx, vR, transpose(s.A), { circle: false, eigen: false, square: true, basis: true, staticGrid: s.show.grid, grid: s.show.grid });
+      ctx.restore();
+      tag(ctx, 'A', 10, 17, C.coral);
+      tag(ctx, 'Aᵀ', vw + gap + 10, 17, C.teal);
+    },
+    algebra(s) {
+      const A = s.A, T = transpose(A);
+      return {
+        expr: `${mrow('A', A)}<span class="f-op">→</span>${mrow('Aᵀ', T)}<div class="formula-row"><span class="f-label">(Aᵀ)ᵢⱼ</span><span class="f-op">=</span><span class="f-label">Aⱼᵢ</span></div>`,
+        result: `${mrow('Aᵀ', T)}<div class="res-note">det Aᵀ = det A = <b>${fmt(det(A))}</b><br>trace Aᵀ = trace A = <b>${fmt(tr(A))}</b></div>`,
+        calc: calcList([
+          `Aᵀ₁₁ = A₁₁ = ${fmt(T[0])}`,
+          `Aᵀ₁₂ = A₂₁ = ${fmt(T[1])}`,
+          `Aᵀ₂₁ = A₁₂ = ${fmt(T[2])}`,
+          `Aᵀ₂₂ = A₂₂ = ${fmt(T[3])}`,
+          `det Aᵀ = ${fmt(det(T))} = det A`
+        ])
+      };
+    },
+    badge: s => `det Aᵀ = ${fmt(det(s.A))}`
+  },
+  {
+    id: 'inverse', group: '结构', name: '逆', sym: 'A⁻¹', span: 2.5,
+    stageMode: 'round',
+    steps: () => Math.abs(det(S.A)) < 1e-7 ? ['A', '不可逆'] : ['A', 'A⁻¹A = I'],
+    draw(ctx, view, s, p) {
+      const d = det(s.A);
+      if (Math.abs(d) < 1e-7) {
+        drawAll(ctx, view, s.A, { circle: s.show.circle, eigen: s.show.eigen, kernel: s.show.kernel, square: true, staticGrid: s.show.grid, grid: s.show.grid });
+        tag(ctx, '不可逆', 10, 17, C.coral);
+        return;
+      }
+      const Ai = inv(s.A);
+      const M = mul(mix(I, Ai, smooth(p)), s.A);
+      if (s.show.grid) drawMorphGrid(ctx, view, s.A, 'rgba(232,194,107,.12)', 4, false);
+      drawAll(ctx, view, M, { circle: s.show.circle, eigen: s.show.eigen, kernel: s.show.kernel, square: true, staticGrid: s.show.grid, grid: s.show.grid });
+      tag(ctx, p > .95 ? 'I' : 'A⁻¹ ∘ A', 10, 17, C.teal);
+    },
+    algebra(s) {
+      const A = s.A, d = det(A);
+      if (Math.abs(d) < 1e-7) {
+        return {
+          expr: `<div class="formula-row"><span class="f-label">A⁻¹</span><span class="f-op">=</span><span class="eq">∅</span></div>`,
+          result: `<span class="big-num warn">不存在</span><div class="res-note">det A = 0</div>`,
+          calc: calcList([`det A = 0`, `A 的列线性相关`, `ker A ≠ {0}`])
+        };
+      }
+      const Ai = inv(A);
+      return {
+        expr: `<div class="formula-row"><span class="f-label">A⁻¹</span><span class="f-op">=</span><span class="eq">1 / det A</span><span class="f-op">·</span>${mHTML([A[3], -A[1], -A[2], A[0]])}</div>`,
+        result: `${mrow('A⁻¹', Ai)}<div class="res-note">det A⁻¹ = <b>${fmt(1 / d)}</b><br>A·A⁻¹ = I</div>`,
+        calc: calcList([
+          detCalc(A),
+          `A⁻¹₁₁ = ${fmt(A[3])} / ${fmt(d)} = ${fmt(Ai[0])}`,
+          `A⁻¹₁₂ = ${fmt(-A[1])} / ${fmt(d)} = ${fmt(Ai[1])}`,
+          `A⁻¹₂₁ = ${fmt(-A[2])} / ${fmt(d)} = ${fmt(Ai[2])}`,
+          `A⁻¹₂₂ = ${fmt(A[0])} / ${fmt(d)} = ${fmt(Ai[3])}`,
+          `det A⁻¹ = 1 / ${fmt(d)} = ${fmt(1 / d)}`
+        ])
+      };
+    },
+    badge: s => Math.abs(det(s.A)) < 1e-7 ? 'det A = 0 · 不可逆' : `det A⁻¹ = ${fmt(1 / det(s.A))}`
+  },
+  {
+    id: 'det', group: '度量', name: '行列式', sym: 'det A', span: 2.35,
+    stageMode: 'round',
+    steps: () => ['单位正方形', 'A·□'],
+    draw(ctx, view, s, p) {
+      const M = mix(I, s.A, smooth(p));
+      drawAll(ctx, view, M, { circle: false, eigen: false, kernel: false, square: true, basis: true, staticGrid: s.show.grid, grid: s.show.grid });
+      const cx = view.X(.5), cy = view.Y(.5);
+      tag(ctx, `det = ${fmt(det(M))}`, 10, 17, det(M) < 0 ? C.coral : C.gold);
+      text(ctx, det(M) < 0 ? '定向翻转' : '定向保持', 10, view.h - 14, det(M) < 0 ? C.coral : C.teal, 9);
+    },
+    algebra(s) {
+      const A = s.A, d = det(A);
+      return {
+        expr: `<div class="formula-row"><span class="f-label">det A</span><span class="f-op">=</span><span class="eq">a₁₁a₂₂ − a₁₂a₂₁</span></div><div class="formula-row"><span class="f-label">det A</span><span class="f-op">=</span><span class="eq">${fmt(A[0])}·${fmt(A[3])} − ${fmt(A[1])}·${fmt(A[2])}</span></div>`,
+        result: `<span class="big-num">${fmt(d)}</span><div class="res-note">|det| = <b>${fmt(Math.abs(d))}</b> 面积倍率<br>定向 <b>${d < 0 ? '翻转' : (d > 0 ? '保持' : '压扁')}</b></div>`,
+        calc: calcList([
+          `a₁₁a₂₂ = ${fmt(A[0])}·${fmt(A[3])} = ${fmt(A[0] * A[3])}`,
+          `a₁₂a₂₁ = ${fmt(A[1])}·${fmt(A[2])} = ${fmt(A[1] * A[2])}`,
+          `det A = ${fmt(A[0] * A[3])} − ${fmt(A[1] * A[2])} = ${fmt(d)}`,
+          `面积倍率 = |det A| = ${fmt(Math.abs(d))}`
+        ])
+      };
+    },
+    badge: s => `det A = ${fmt(det(s.A))}`
+  },
+  {
+    id: 'eigen', group: '谱', name: '特征分解', sym: 'PΛP⁻¹', span: 2.5, segmentSteps: true,
+    steps: (s) => {
+      const D = eigenDecomp(s.A);
+      if (D) return D.scalar ? ['A', 'λI'] : ['P 换基', 'Λ 缩放', 'P⁻¹ 回基'];
+      return ['A', eigen(s.A).real ? '不可对角化' : '复特征值'];
+    },
+    draw(ctx, view, s, p) {
+      const D = eigenDecomp(s.A);
+      if (!D || D.scalar) {
+        drawAll(ctx, view, s.A, { circle: s.show.circle, eigen: false, kernel: s.show.kernel, square: true, staticGrid: s.show.grid, grid: s.show.grid });
+        const e = eigen(s.A);
+        tag(ctx, D && D.scalar ? `λ = ${fmt(e.l1)} · 任意方向` : (e.real ? '不可对角化' : `λ = ${fmt(e.re)} ± ${fmt(e.im)}i`), 10, 17, C.violet);
+        return;
+      }
+      const q = p * 3, PL = mul(D.P, D.L);
+      let M, label;
+      if (q < 1) { M = mix(I, D.P, smooth(q)); label = 'P 换基'; }
+      else if (q < 2) { M = mix(D.P, PL, smooth(q - 1)); label = 'Λ 缩放'; }
+      else { M = mix(PL, s.A, smooth(q - 2)); label = 'P⁻¹ 回基'; }
+      drawAll(ctx, view, M, { circle: s.show.circle, eigen: false, kernel: s.show.kernel, square: true, staticGrid: s.show.grid, grid: s.show.grid });
+      if (s.show.eigen) drawEigenLines(ctx, view, s.A, { labels: true });
+      tag(ctx, label, 10, 17, C.violet);
+    },
+    algebra(s) {
+      const e = eigen(s.A), D = eigenDecomp(s.A);
+      if (D && D.scalar) {
+        return {
+          expr: `${mrow('A', s.A)}<span class="f-op">=</span><span class="eq">${fmt(e.l1)} I</span>`,
+          result: `<span class="big-num">${fmt(e.l1)}</span><div class="res-note">任意非零向量都是特征向量</div>`,
+          calc: calcList([
+            `a₁₁ = a₂₂ = ${fmt(e.l1)}`,
+            `a₁₂ = a₂₁ = 0`,
+            `A = ${fmt(e.l1)} I`,
+            `λ = ${fmt(e.l1)}`
+          ])
+        };
+      }
+      if (!D) {
+        return {
+          expr: `<div class="formula-row"><span class="f-label">det(A − λI)</span><span class="f-op">=</span><span class="eq">λ² − ${fmt(tr(s.A))}λ + ${fmt(det(s.A))}</span></div>`,
+          result: `<span class="big-num">${e.real ? '重根' : `${fmt(e.re)} ± ${fmt(e.im)}i`}</span><div class="res-note">${e.real ? '不可对角化' : '无实特征分解'}</div>`,
+          calc: calcList([
+            `tr A = ${fmt(tr(s.A))}`,
+            `det A = ${fmt(det(s.A))}`,
+            e.real ? `P 的列线性相关，det P = 0` : `Δ = tr² − 4det = ${fmt(tr(s.A) ** 2 - 4 * det(s.A))} < 0`
+          ])
+        };
+      }
+      const { P, L, Pi } = D;
+      return {
+        expr: `${mrow('A', s.A)}<span class="f-op">=</span>${mHTML(P)}<span class="f-op">·</span>${mHTML(L)}<span class="f-op">·</span>${mHTML(Pi)}<div class="formula-row"><span class="f-label">A = PΛP⁻¹</span></div>`,
+        result: `${mrow('P', P)}${mrow('Λ', L)}<div class="res-note">λ₁ = <b>${fmt(e.l1)}</b> · λ₂ = <b>${fmt(e.l2)}</b></div>`,
+        calc: calcList([
+          `det(A − λI) = λ² − ${fmt(tr(s.A))}λ + ${fmt(det(s.A))}`,
+          `λ₁,₂ = (${fmt(tr(s.A))} ± √${fmt(tr(s.A) ** 2 - 4 * det(s.A))}) / 2`,
+          `λ₁ = ${fmt(e.l1)} · λ₂ = ${fmt(e.l2)}`,
+          `v₁ = (${fmt(e.v1[0])}, ${fmt(e.v1[1])})`,
+          `v₂ = (${fmt(e.v2[0])}, ${fmt(e.v2[1])})`,
+          `λ₁ + λ₂ = ${fmt(e.l1 + e.l2)} · λ₁λ₂ = ${fmt(e.l1 * e.l2)}`
+        ])
+      };
+    },
+    badge: s => {
+      const e = eigen(s.A);
+      return e.real ? `λ = ${fmt(e.l1)}, ${fmt(e.l2)}` : `λ = ${fmt(e.re)} ± ${fmt(e.im)}i`;
+    }
+  },
+  {
+    id: 'svd', group: '谱', name: 'SVD', sym: 'UΣVᵀ', span: 2.4, segmentSteps: true,
+    steps: () => ['Vᵀ 旋转', 'Σ 拉伸', 'U 旋转'],
+    draw(ctx, view, s, p) {
+      const d = svd(s.A), Vt = transpose(d.V);
+      const SV = mul(d.S, Vt);
+      const q = p * 3;
+      let M, label;
+      if (q < 1) { M = mix(I, Vt, smooth(q)); label = 'Vᵀ 旋转'; }
+      else if (q < 2) { M = mix(Vt, SV, smooth(q - 1)); label = 'Σ 拉伸'; }
+      else { M = mix(SV, s.A, smooth(q - 2)); label = 'U 旋转'; }
+      if (s.show.grid) drawStaticGrid(ctx, view);
+      if (s.show.circle) {
+        drawCircleImage(ctx, view, I, { color: 'rgba(238,231,214,.2)', dash: [3, 5] });
+        drawCircleImage(ctx, view, M, { color: 'rgba(185,164,232,.9)', width: 1.4 });
+      }
+      drawOriginalSquare(ctx, view);
+      drawSquare(ctx, view, M, { fill: 'rgba(232,194,107,.09)', stroke: 'rgba(232,194,107,.5)' });
+      drawBasis(ctx, view, M, { width: 1.5, head: 6 });
+      tag(ctx, label, 10, 17, C.violet);
+      if (p > .95) {
+        const a1 = [d.u1[0] * d.s1, d.u1[1] * d.s1];
+        const a2 = [d.u2[0] * d.s2, d.u2[1] * d.s2];
+        line(ctx, view.X(-a1[0]), view.Y(-a1[1]), view.X(a1[0]), view.Y(a1[1]), 'rgba(232,194,107,.4)', 1, [4, 4]);
+        line(ctx, view.X(-a2[0]), view.Y(-a2[1]), view.X(a2[0]), view.Y(a2[1]), 'rgba(103,224,189,.35)', 1, [4, 4]);
+      }
+    },
+    algebra(s) {
+      const d = svd(s.A), Vt = transpose(d.V), detA = det(s.A);
+      return {
+        expr: `${mrow('A', s.A)}<span class="f-op">=</span>${mHTML(d.U)}<span class="f-op">·</span>${mHTML(d.S)}<span class="f-op">·</span>${mHTML(Vt)}<div class="formula-row"><span class="f-label">A = UΣVᵀ</span></div>`,
+        result: `${mrow('U', d.U)}${mrow('Σ', d.S)}<div class="res-note">σ₁ = <b>${fmt(d.s1)}</b> · σ₂ = <b>${fmt(d.s2)}</b><br>κ = <b>${kappaText(d)}</b> · det = <b>${fmt(detA)}</b></div>`,
+        calc: calcList([
+          `σ₁ = ${fmt(d.s1)} · σ₂ = ${fmt(d.s2)}`,
+          `σ₁² = ${fmt(d.s1 * d.s1)} · σ₂² = ${fmt(d.s2 * d.s2)}`,
+          `rank A = ${rank(s.A)} · κ = σ₁ / σ₂ = ${kappaText(d)}`,
+          `det A = ±σ₁σ₂ = ${fmt(detA)}`,
+          `UΣVᵀ = A`
+        ])
+      };
+    },
+    badge: s => {
+      const d = svd(s.A);
+      return `σ = ${fmt(d.s1)}, ${fmt(d.s2)} · κ = ${kappaText(d)}`;
+    }
+  }
+];
+
+/* ---------- State & UI ---------- */
+const modeById = id => modes.find(m => m.id === id);
+const currentMode = () => modeById(S.mode);
+
+const A_IDS = ['a00', 'a01', 'a10', 'a11'];
+const B_IDS = ['b00', 'b01', 'b10', 'b11'];
+const V_IDS = ['vx', 'vy'];
+const presets = {
+  identity: I,
+  rotate: rotation(30 * Math.PI / 180),
+  scale: scaling(1.65, .72),
+  shear: shear(.95),
+  reflect: reflection(-22 * Math.PI / 180),
+  project: projection(32 * Math.PI / 180),
+  squash: [1, .6, .6, .36],
+  spiral: [1.15, -.7, .6, .95]
+};
+let flowRaf = 0;
+
+function readMatrix(ids) {
+  return ids.map(id => {
+    const v = parseFloat($(id).value);
+    return Number.isFinite(v) ? v : 0;
+  });
+}
+function syncInputs() {
+  A_IDS.forEach((id, i) => { if (document.activeElement !== $(id)) $(id).value = +S.A[i].toFixed(3); });
+  B_IDS.forEach((id, i) => { if (document.activeElement !== $(id)) $(id).value = +S.B[i].toFixed(3); });
+  if (document.activeElement !== $('vx')) $('vx').value = +S.v[0].toFixed(3);
+  if (document.activeElement !== $('vy')) $('vy').value = +S.v[1].toFixed(3);
+}
+function updateReadouts() {
+  const A = S.A, d = det(A), r = rank(A), e = eigen(A), sv = svd(A);
+  $('roDet').textContent = fmt(d);
+  $('roTrace').textContent = fmt(tr(A));
+  $('roRank').textContent = `${r} / 2`;
+  $('roOrient').textContent = r < 2 ? '压扁' : (d > 0 ? '保持' : '翻转');
+  $('roOrient').className = 'v ' + (r < 2 ? 'coral' : (d > 0 ? 'teal' : 'coral'));
+  $('roEigen').textContent = e.real ? `${fmt(e.l1)} , ${fmt(e.l2)}` : `${fmt(e.re)} ± ${fmt(e.im)}i`;
+  $('roEigen').className = 'v ' + (e.real ? 'violet' : 'coral');
+  $('roSigma').textContent = `${fmt(sv.s1)} , ${fmt(sv.s2)}`;
+}
+function buildRail() {
+  const groups = [...new Set(modes.map(m => m.group))];
+  $('opList').innerHTML = groups.map(g => `
+    <div class="op-group">
+      <div class="op-group-label">${g}</div>
+      ${modes.filter(m => m.group === g).map(m => `
+        <button class="op-btn" data-mode="${m.id}" type="button" aria-pressed="false">
+          <span>${m.name}</span><span class="osym">${m.sym}</span>
+        </button>`).join('')}
+    </div>`).join('');
+  document.querySelectorAll('.op-btn').forEach(btn => {
+    btn.addEventListener('click', () => selectMode(btn.dataset.mode, true));
+  });
+}
+function legendFor(m) {
+  if (m.id === 'add') return [['coral','Av'], ['teal','Bv'], ['gold','(A+B)v'], ['ink','网格']];
+  if (m.id === 'compose') return [['ink','v'], ['teal','Bv'], ['gold','A(Bv)'], ['ink','网格']];
+  if (m.id === 'transpose') return [['coral','A'], ['teal','Aᵀ'], ['gold','单位正方形'], ['ink','网格']];
+  if (m.id === 'inverse') return [['gold','A'], ['teal','A⁻¹A'], ['ink','网格']];
+  if (m.id === 'det') return [['gold','单位正方形'], ['teal','A·□'], ['ink','网格']];
+  if (m.id === 'eigen') return [['violet','特征方向'], ['coral','P 换基'], ['gold','Λ 缩放'], ['teal','P⁻¹ 回基']];
+  if (m.id === 'svd') return [['violet','单位圆像'], ['coral','Vᵀ'], ['gold','Σ'], ['teal','U']];
+  return [['coral','Ae₁'], ['teal','Ae₂'], ['gold','单位正方形像'], ['violet','单位圆像'], ['ink','网格']];
+}
+function updatePanels() {
+  const m = currentMode();
+  $('modeTitle').textContent = m.name;
+  $('modeSym').textContent = m.sym;
+  $('bPanel').hidden = !m.usesB;
+  $('vPanel').hidden = !m.usesV;
+  $('paramPanel').hidden = m.param !== 'c';
+  $('canvasHint').style.display = (m.id === 'transform' && !matchMedia('(pointer: coarse)').matches) ? '' : 'none';
+  $('legend').innerHTML = legendFor(m).map(([color, label]) => `<span><i class="dot ${color}"></i>${label}</span>`).join('');
+  if (m.param === 'c') ensureCParam();
+  const relevance = {
+    tGrid: () => true,
+    tCircle: () => ['transform','scalar','power','compose','inverse','eigen','svd'].includes(m.id),
+    tEigen: () => ['transform','scalar','power','inverse','eigen'].includes(m.id),
+    tKernel: () => ['transform','scalar','power','inverse','eigen'].includes(m.id),
+    tVector: () => ['transform','add','compose'].includes(m.id)
+  };
+  Object.keys(relevance).forEach(id => { $(id).closest('.toggle').hidden = !relevance[id](); });
+  document.querySelectorAll('.op-btn').forEach(btn => {
+    const on = btn.dataset.mode === S.mode;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  });
+}
+function ensureCParam() {
+  const wrap = $('params');
+  if (!wrap.dataset.built) {
+    wrap.dataset.built = '1';
+    wrap.innerHTML = `<div class="param-row"><span>c</span><input id="cRange" type="range" min="-2" max="2" step="0.01" value="${S.c}"><output id="cOut">${fmt(S.c)}</output></div>`;
+    $('cRange').addEventListener('input', e => {
+      S.c = parseFloat(e.target.value);
+      $('cOut').textContent = fmt(S.c);
+      stopFlow();
+      updateStage();
+      updateAlgebra();
+      draw();
+    });
+  } else {
+    $('cRange').value = S.c;
+    $('cOut').textContent = fmt(S.c);
+  }
+}
+function buildFlow() {
+  const steps = currentMode().steps(S);
+  $('flowSteps').innerHTML = steps.map((label, i) => `
+    <button class="step-btn" type="button" data-step="${i}">
+      <span class="sn">${String(i + 1).padStart(2, '0')}</span><span>${label}</span>
+    </button>`).join('');
+  const enabled = flowAnimated();
+  $('flowSteps').querySelectorAll('.step-btn').forEach(btn => {
+    btn.disabled = !enabled;
+    btn.addEventListener('click', () => {
+      stopFlow();
+      const n = steps.length;
+      setProgress(Number(btn.dataset.step) / Math.max(1, n - 1));
+    });
+  });
+  $('playFlow').disabled = !enabled;
+  $('flowRange').disabled = !enabled;
+  updateStage();
+}
+function stageMatrix(m, s, p) {
+  const A = s.A, B = s.B;
+  if (m.id === 'transform') return mix(I, A, smooth(p));
+  if (m.id === 'scalar') return mix(A, sc(s.c, A), smooth(p));
+  if (m.id === 'power') return matPow(A, powerN(p));
+  if (m.id === 'add') {
+    const st = Math.min(2, Math.floor(clamp(p, 0, 1) * 2 + 1e-9));
+    return st === 0 ? A : st === 1 ? B : add(A, B);
+  }
+  if (m.id === 'compose') {
+    const AB = mul(A, B), q = p * 2;
+    return q < 1 ? mix(I, B, smooth(q)) : mix(B, AB, smooth(q - 1));
+  }
+  if (m.id === 'transpose') return p < .5 ? A : transpose(A);
+  if (m.id === 'inverse') {
+    return Math.abs(det(A)) < 1e-7 ? A : mul(mix(I, inv(A), smooth(p)), A);
+  }
+  if (m.id === 'det') return mix(I, A, smooth(p));
+  if (m.id === 'eigen') {
+    const D = eigenDecomp(A);
+    if (!D) return A;
+    const q = p * 3, PL = mul(D.P, D.L);
+    if (q < 1) return mix(I, D.P, smooth(q));
+    if (q < 2) return mix(D.P, PL, smooth(q - 1));
+    return mix(PL, A, smooth(q - 2));
+  }
+  if (m.id === 'svd') {
+    const d = svd(A), Vt = transpose(d.V), SV = mul(d.S, Vt), q = p * 3;
+    if (q < 1) return mix(I, Vt, smooth(q));
+    if (q < 2) return mix(Vt, SV, smooth(q - 1));
+    return mix(SV, A, smooth(q - 2));
+  }
+  return A;
+}
+function updateStage() {
+  const steps = currentMode().steps(S);
+  const m = currentMode();
+  const M = stageMatrix(m, S, S.progress);
+  $('stageMatrix').innerHTML = mHTML(M);
+  $('stageDet').textContent = fmt(det(M));
+  const n = steps.length;
+  const idx = stageNow(S.progress);
+  $('stageStep').innerHTML = `${String(idx + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')} · <b>${steps[idx]}</b>`;
+  $('flowSteps').querySelectorAll('.step-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  $('flowOut').textContent = `${Math.round(S.progress * 100)}%`;
+  $('flowRange').value = S.progress;
+}
+function updateAlgebra() {
+  const m = currentMode();
+  const a = m.algebra(S, S.progress);
+  $('algExpr').innerHTML = a.expr;
+  $('algResult').innerHTML = a.result;
+  $('algSteps').innerHTML = a.calc;
+  $('algOp').textContent = m.sym;
+}
+function setProgress(p) {
+  const prevStage = stageNow(S.progress);
+  S.progress = clamp(p, 0, 1);
+  const stage = stageNow(S.progress);
+  updateStage();
+  draw();
+  if (stage !== prevStage) updateAlgebra();
+}
+function draw() {
+  const { ctx, w, h } = fit(canvas);
+  if (w < 2 || h < 2) return;
+  bgFill(ctx, w, h);
+  const m = currentMode();
+  const view = makeView(0, 0, w, h, m.span || 2.6);
+  m.draw(ctx, view, S, S.progress);
+  $('canvasBadge').textContent = m.badge(S, S.progress);
+}
+function stopFlow() {
+  cancelAnimationFrame(flowRaf);
+  S.playing = false;
+  $('playFlow').textContent = '▶';
+}
+function animateFlow(to, dur = 1300) {
+  stopFlow();
+  S.playing = true;
+  $('playFlow').textContent = '❚❚';
+  const from = S.progress;
+  const start = performance.now();
+  const tick = now => {
+    const t = clamp((now - start) / dur, 0, 1);
+    setProgress(lerp(from, to, smooth(t)));
+    if (t < 1) flowRaf = requestAnimationFrame(tick);
+    else { S.playing = false; $('playFlow').textContent = '▶'; }
+  };
+  flowRaf = requestAnimationFrame(tick);
+}
+function playFlow() {
+  if (!flowAnimated()) return;
+  if (reduced) { setProgress(1); return; }
+  if (S.playing) { stopFlow(); return; }
+  if (S.progress >= .999) setProgress(0);
+  animateFlow(1, 1500);
+}
+function refreshAll() {
+  updatePanels();
+  updateReadouts();
+  buildFlow();
+  updateAlgebra();
+  setProgress(S.progress);
+}
+function selectMode(id, auto = true) {
+  stopFlow();
+  S.mode = id;
+  const canAnimate = auto && !reduced && flowAnimated();
+  S.progress = canAnimate ? 0 : 1;
+  syncInputs();
+  updatePanels();
+  updateReadouts();
+  buildFlow();
+  updateAlgebra();
+  setProgress(S.progress);
+  if (canAnimate) animateFlow(1, 1500);
+}
+function onMatrixInput() {
+  stopFlow();
+  clearPreset();
+  S.A = readMatrix(A_IDS);
+  S.progress = 1;
+  refreshAll();
+}
+function onBInput() {
+  stopFlow();
+  S.B = readMatrix(B_IDS);
+  S.progress = 1;
+  refreshAll();
+}
+function onVInput() {
+  stopFlow();
+  S.v = readMatrix(V_IDS);
+  S.progress = 1;
+  refreshAll();
+}
+function clearPreset() { document.querySelectorAll('.preset').forEach(b => b.classList.remove('active')); }
+
+/* ---------- Bind UI ---------- */
+buildRail();
+A_IDS.forEach(id => $(id).addEventListener('input', onMatrixInput));
+B_IDS.forEach(id => $(id).addEventListener('input', onBInput));
+V_IDS.forEach(id => $(id).addEventListener('input', onVInput));
+$('randomA').addEventListener('click', () => {
+  let A;
+  do { A = [Math.random() * 3 - 1.5, Math.random() * 3 - 1.5, Math.random() * 3 - 1.5, Math.random() * 3 - 1.5]; }
+  while (Math.abs(det(A)) < .22);
+  S.A = A; clearPreset(); syncInputs(); S.progress = 1; refreshAll();
+});
+$('randomB').addEventListener('click', () => {
+  S.B = [Math.random() * 2.4 - 1.2, Math.random() * 2.4 - 1.2, Math.random() * 2.4 - 1.2, Math.random() * 2.4 - 1.2];
+  syncInputs(); S.progress = 1; refreshAll();
+});
+$('randomV').addEventListener('click', () => {
+  S.v = [Math.random() * 2.4 - 1.2, Math.random() * 2.4 - 1.2];
+  syncInputs(); S.progress = 1; refreshAll();
+});
+document.querySelectorAll('.preset').forEach(btn => {
+  btn.addEventListener('click', () => {
+    stopFlow();
+    S.A = presets[btn.dataset.preset].slice();
+    clearPreset(); btn.classList.add('active');
+    syncInputs(); S.progress = 1; refreshAll();
+  });
+});
+$('playFlow').addEventListener('click', playFlow);
+$('flowRange').addEventListener('input', e => {
+  stopFlow();
+  setProgress(parseFloat(e.target.value));
+});
+const toggleMap = { tGrid: 'grid', tCircle: 'circle', tEigen: 'eigen', tKernel: 'kernel', tVector: 'vector' };
+Object.keys(toggleMap).forEach(id => {
+  $(id).addEventListener('change', e => {
+    S.show[toggleMap[id]] = e.target.checked;
+    draw();
+  });
+});
+window.addEventListener('resize', () => draw());
+
+/* drag basis vectors in transform mode */
+function baseView() {
+  const rect = canvas.getBoundingClientRect();
+  return makeView(0, 0, rect.width, rect.height, currentMode().span || 2.6);
+}
+function hitBasis(ev) {
+  if (matchMedia('(pointer: coarse)').matches) return null;
+  if (currentMode().id !== 'transform' || S.progress < .999) return null;
+  const rect = canvas.getBoundingClientRect();
+  const x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+  const view = baseView();
+  const p1 = apply(S.A, 1, 0), p2 = apply(S.A, 0, 1);
+  const pts = [
+    { k: 'e1', x: view.X(p1[0]), y: view.Y(p1[1]) },
+    { k: 'e2', x: view.X(p2[0]), y: view.Y(p2[1]) }
+  ];
+  let best = null, bd = 18;
+  pts.forEach(p => { const d = Math.hypot(x - p.x, y - p.y); if (d < bd) { bd = d; best = p; } });
+  return best;
+}
+function pointerWorld(ev) {
+  const rect = canvas.getBoundingClientRect();
+  const view = baseView();
+  return [(ev.clientX - rect.left - view.cx) / view.s, -(ev.clientY - rect.top - view.cy) / view.s];
+}
+canvas.addEventListener('pointerdown', ev => {
+  const hit = hitBasis(ev);
+  if (hit) {
+    S.drag = hit.k;
+    canvas.setPointerCapture(ev.pointerId);
+    canvas.style.cursor = 'grabbing';
+    ev.preventDefault();
+  }
+});
+canvas.addEventListener('pointermove', ev => {
+  if (!S.drag) {
+    canvas.style.cursor = hitBasis(ev) ? 'grab' : 'default';
+    return;
+  }
+  const p = pointerWorld(ev);
+  if (S.drag === 'e1') S.A = [clamp(p[0], -2.8, 2.8), S.A[1], clamp(p[1], -2.8, 2.8), S.A[3]];
+  else S.A = [S.A[0], clamp(p[0], -2.8, 2.8), S.A[2], clamp(p[1], -2.8, 2.8)];
+  clearPreset();
+  syncInputs(); updateReadouts(); updateStage(); updateAlgebra(); draw();
+  ev.preventDefault();
+});
+function endDrag() { S.drag = null; canvas.style.cursor = 'default'; }
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+/* initial state */
+syncInputs();
+selectMode('transform', false);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+
+})();
+</script>
+</body>
+</html>
