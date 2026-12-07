@@ -193,7 +193,7 @@ Canvas 字体必须写具体字体名或字体栈；不要在 `ctx.font` 里使�
 - `stateHash()` 把当前状态写成 `mode`、`A`、`B`、`v`、`c`、`show` 六个查询参数；数字保留 3 位小数，`show` 只列出为 true 的键。
 - `syncHash()` 用 `history.replaceState` 把 hash 写回地址栏，不新增历史记录；`file://` 或沙箱环境抛错时静默忽略。它由 `refreshAll()`、`selectMode()`、c 滑杆、显示开关和拖拽结束调用；播放进度和帮助面板状态不写入 hash。
 - `restoreFromHash()` 在初始化时读取一次，并监听 `hashchange`：把分享链接粘到当前页面的地址栏也会立即恢复。`mode` 必须能通过 `modeById` 找到；`A` / `B` 必须是 4 个数、`v` 是 2 个数，且范围在 `[-100, 100]`；`c` 会夹取到 `[-2, 2]`；`show` 用逗号列表重建。非法字段会被忽略。`syncHash()` 使用 `replaceState`，不会触发 `hashchange`，因此不会形成循环。
-- 分享按钮和 `S` 快捷键调用 `copyShareLink()`：先 `syncHash()`，再复制 `location.href`。优先使用 `navigator.clipboard`（需要安全上下文），失败时退回临时的 textarea + `document.execCommand('copy')`，结果通过 toast 提示。
+- 分享按钮和 `S` 快捷键调用 `copyShareLink()`：先 `syncHash()`，再复制“去掉旧 hash 的 `location.href` + 当前 `stateHash()`”拼出的链接，这样即使 `replaceState` 被浏览器限制也能得到完整状态。优先使用 `navigator.clipboard`（需要安全上下文），失败时退回临时的 textarea + `document.execCommand('copy')`，结果通过 toast 提示。
 - 页面初次打开且没有 hash 时使用 `S` 的默认值；初始化最后会 `selectMode(S.mode, false)`，因此分享链接打开后显示最终状态而不是自动播放。
 
 ### PNG 导出
