@@ -16,11 +16,11 @@
 </p>
 
 <p align="center">
-  <a href="https://mas-w-415.github.io/matrix-workbench/"><img alt="Live demo" src="docs/assets/badges/demo.png" height="20"></a>
-  <a href="https://github.com/MAS-W-415/matrix-workbench/releases"><img alt="Release" src="docs/assets/badges/release.png" height="20"></a>
-  <img alt="MIT License" src="docs/assets/badges/license.png" height="20">
-  <img alt="Zero dependencies" src="docs/assets/badges/dependencies.png" height="20">
-  <img alt="Single HTML file" src="docs/assets/badges/single-file.png" height="20">
+  <a href="https://mas-w-415.github.io/matrix-workbench/"><img alt="Live demo" src="docs/assets/badges/demo.png" height="24"></a>
+  <a href="https://github.com/MAS-W-415/matrix-workbench/releases"><img alt="Release" src="docs/assets/badges/release.png" height="24"></a>
+  <img alt="MIT License" src="docs/assets/badges/license.png" height="24">
+  <img alt="Zero dependencies" src="docs/assets/badges/dependencies.png" height="24">
+  <img alt="Single HTML file" src="docs/assets/badges/single-file.png" height="24">
 </p>
 
 <p align="center">

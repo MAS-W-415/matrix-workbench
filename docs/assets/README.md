@@ -8,7 +8,7 @@ README 和社交预览使用的截图/动图，均由页面本身在本地渲染
 | `mobile.png` | 390×844 | 移动端布局；390×844 视口、2× DPR 截图 |
 | `demo.gif` | 800×556 | 8 秒交互演示：特征分解 → SVD → 拖动基向量 → 螺旋预设 |
 | `og.png` | 1280×630 | Open Graph / 社交预览图 |
-| `badges/*.png` | 高 40（显示 20） | README 徽章：demo、release、license、dependencies、single file |
+| `badges/*.png` | 高 40（显示 24） | README 徽章：demo、release、license、dependencies、single file |
 
 截图使用默认状态：
 
