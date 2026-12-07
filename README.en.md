@@ -16,11 +16,11 @@
 </p>
 
 <p align="center">
-  <a href="https://mas-w-415.github.io/matrix-workbench/"><img alt="Live demo" src="https://img.shields.io/badge/demo-live-f1765a?style=flat-square&labelColor=0a0e0c"></a>
-  <a href="https://github.com/MAS-W-415/matrix-workbench/releases"><img alt="Release" src="https://img.shields.io/github/v/release/MAS-W-415/matrix-workbench?style=flat-square&labelColor=0a0e0c"></a>
-  <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-67e0bd?style=flat-square&labelColor=0a0e0c">
-  <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-e8c26b?style=flat-square&labelColor=0a0e0c">
-  <img alt="Single HTML file" src="https://img.shields.io/badge/single%20file-HTML-b9a4e8?style=flat-square&labelColor=0a0e0c">
+  <a href="https://mas-w-415.github.io/matrix-workbench/"><img alt="Live demo" src="docs/assets/badges/demo.png" height="20"></a>
+  <a href="https://github.com/MAS-W-415/matrix-workbench/releases"><img alt="Release" src="docs/assets/badges/release.png" height="20"></a>
+  <img alt="MIT License" src="docs/assets/badges/license.png" height="20">
+  <img alt="Zero dependencies" src="docs/assets/badges/dependencies.png" height="20">
+  <img alt="Single HTML file" src="docs/assets/badges/single-file.png" height="20">
 </p>
 
 <p align="center">
