@@ -1254,7 +1254,7 @@ function copyFallback(text) {
 }
 async function copyShareLink() {
   syncHash();
-  const url = location.href;
+  const url = location.href.split('#')[0] + '#' + stateHash();
   let ok = false;
   if (navigator.clipboard && window.isSecureContext) {
     try { await navigator.clipboard.writeText(url); ok = true; } catch (e) { ok = false; }
