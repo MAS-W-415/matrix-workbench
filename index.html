@@ -4,8 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>矩阵操作台</title>
+<title>矩阵操作台 · Matrix Workbench</title>
+<meta name="description" content="单文件、零依赖的 2×2 矩阵交互操作台：实时编辑 A/B/v，查看变换、特征分解、SVD 等 10 种运算的代数过程与几何效果。">
+<meta name="author" content="MAS-W-415">
+<meta name="theme-color" content="#0a0e0c">
+<link rel="canonical" href="https://mas-w-415.github.io/matrix-workbench/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="矩阵操作台 · Matrix Workbench">
+<meta property="og:title" content="矩阵操作台 · Matrix Workbench">
+<meta property="og:description" content="改一个数，整个平面跟着动。2×2 矩阵的代数、几何与运算流程，在同一个实时界面里。">
+<meta property="og:url" content="https://mas-w-415.github.io/matrix-workbench/">
+<meta property="og:image" content="https://mas-w-415.github.io/matrix-workbench/docs/assets/og.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="矩阵操作台界面预览">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="矩阵操作台 · Matrix Workbench">
+<meta name="twitter:description" content="单文件、零依赖的 2×2 矩阵交互操作台：代数过程、几何画布与运算流程。">
+<meta name="twitter:image" content="https://mas-w-415.github.io/matrix-workbench/docs/assets/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0e0c'/%3E%3Crect x='7' y='7' width='8' height='8' fill='%23f1765a'/%3E%3Crect x='17' y='7' width='8' height='8' fill='%2367e0bd'/%3E%3Crect x='7' y='17' width='8' height='8' fill='%23eee7d6'/%3E%3Crect x='17' y='17' width='8' height='8' fill='%23e8c26b'/%3E%3C/svg%3E">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "矩阵操作台",
+  "alternateName": "Matrix Workbench",
+  "url": "https://mas-w-415.github.io/matrix-workbench/",
+  "description": "单文件、零依赖的 2×2 矩阵交互操作台：代数过程、几何画布与运算流程。",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript and Canvas 2D",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+  "author": { "@type": "Person", "name": "MAS-W-415" }
+}
+</script>
 <style>
   /* ============ Tokens ============ */
   :root {
@@ -65,7 +98,24 @@
   a { color: inherit; text-decoration: none; }
   button, input { font: inherit; }
   button { color: inherit; cursor: pointer; }
+  :focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .matrix-grid input:focus-visible, .vec-editor input:focus-visible { outline: 0; }
   canvas { display: block; width: 100%; height: 100%; }
+  kbd {
+    display: inline-block; min-width: 22px; padding: 1px 6px;
+    border: 1px solid var(--line-2); background: rgba(238,231,214,.04);
+    color: var(--ink-2); font-family: var(--mono); font-size: 10px;
+    line-height: 1.55; text-align: center;
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .noscript {
+    margin: 12px auto; max-width: 720px; padding: 12px 16px;
+    border: 1px solid var(--accent); background: var(--accent-dim);
+    color: var(--ink-2); font-size: 13px; text-align: center;
+  }
   code, .m { font-family: var(--mono); font-size: .92em; letter-spacing: -0.01em; }
   em, .em { font-style: normal; color: var(--accent); }
   .serif { font-family: var(--serif); }
@@ -104,7 +154,6 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-right: auto;
     font-family: var(--serif);
     font-size: 18px;
     letter-spacing: .02em;
@@ -175,7 +224,7 @@
     max-width: 1500px;
     padding-inline: clamp(16px, 3vw, 40px);
   }
-  .nav-meta { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+  .nav-meta { display: flex; align-items: center; gap: 10px; margin-left: 6px; }
   .nav-pill {
     font-family: var(--mono); font-size: 9px; letter-spacing: .08em;
     color: var(--muted); border: 1px solid var(--line-2); padding: 4px 8px;
@@ -185,6 +234,17 @@
     font-family: var(--mono); font-size: 9px; letter-spacing: .1em; color: var(--teal);
   }
   .nav-live i, .rail-live i { width: 5px; height: 5px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 3px rgba(103,224,189,.1); }
+  .nav-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .nav-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 30px; padding: 0 9px;
+    border: 1px solid var(--line); background: transparent;
+    color: var(--muted); font-size: 10.5px; letter-spacing: .03em;
+    transition: border-color .2s, background .2s, color .2s;
+  }
+  .nav-btn svg { width: 13px; height: 13px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-btn:hover { border-color: var(--accent); background: var(--accent-dim); color: var(--ink); }
+  .nav-btn.icon-only { width: 30px; padding: 0; justify-content: center; }
   .console {
     max-width: 1500px; margin: 0 auto; min-width: 0;
     display: grid; grid-template-columns: 184px minmax(0, 1fr) 330px;
@@ -476,6 +536,47 @@
   .toggle:hover { color: var(--ink); }
   .toggle[hidden] { display: none; }
 
+  /* ============ Help dialog ============ */
+  .help-dialog {
+    width: min(560px, calc(100vw - 32px));
+    padding: 0; border: 1px solid var(--line-2);
+    background: var(--panel); color: var(--ink);
+    box-shadow: 0 30px 90px rgba(0,0,0,.6);
+  }
+  .help-dialog::backdrop { background: rgba(5,8,6,.72); backdrop-filter: blur(4px); }
+  .help-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid var(--line);
+  }
+  .help-head .k { font-family: var(--mono); font-size: 8.5px; letter-spacing: .14em; color: var(--faint); }
+  .help-close {
+    width: 26px; height: 26px; display: grid; place-items: center;
+    border: 1px solid var(--line); background: transparent; color: var(--muted);
+    font-size: 15px; line-height: 1;
+  }
+  .help-close:hover { border-color: var(--accent); color: var(--accent); }
+  .help-body { padding: 18px 20px 20px; }
+  .help-body h2 { margin: 0 0 4px; font-family: var(--serif); font-size: 21px; font-weight: 500; }
+  .help-body p { margin: 0 0 15px; color: var(--muted); font-size: 11.5px; }
+  .help-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 16px; align-items: center; }
+  .help-grid > span { font-size: 11.5px; color: var(--ink-2); }
+  .help-keys { display: flex; gap: 4px; flex-wrap: wrap; }
+  .help-note { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 9.5px; color: var(--faint); line-height: 1.8; }
+
+  /* ============ Toast ============ */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; z-index: 300;
+    transform: translate(-50%, 12px);
+    max-width: calc(100vw - 32px);
+    padding: 8px 14px;
+    border: 1px solid var(--line-2); background: rgba(15,23,19,.96);
+    color: var(--ink-2); font-size: 11.5px; line-height: 1.5;
+    box-shadow: 0 12px 40px rgba(0,0,0,.45);
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
   /* ============ Responsive ============ */
   @media (max-width: 1240px) {
     .console { grid-template-columns: 164px minmax(0, 1fr) 304px; gap: 11px; }
@@ -515,10 +616,18 @@
     .alg-cols { grid-template-columns: 1fr 1fr; }
     .alg-col:nth-child(3) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); padding-left: 0; padding-top: 10px; margin-top: 6px; }
   }
+  @media (max-width: 760px) {
+    .nav-actions .nav-btn span { display: none; }
+    .nav-actions .nav-btn { width: 30px; padding: 0; justify-content: center; }
+  }
   @media (max-width: 620px) {
     main { padding-inline: 12px; padding-bottom: 20px; }
     .console { gap: 9px; }
     .nav-meta .nav-pill { display: none; }
+    .nav-inner { gap: 12px; }
+    .nav-actions { gap: 4px; }
+    .brand { font-size: 16px; gap: 9px; }
+    .brand-mark { width: 23px; height: 23px; }
     .rail { padding: 5px 6px; overflow: visible; }
     .op-list { flex-wrap: wrap; overflow: visible; width: 100%; }
     .op-btn { font-size: 10.5px; padding: 6px; flex: 0 0 auto; }
@@ -551,11 +660,28 @@
 </head>
 <body>
 
+<noscript>
+  <div class="noscript">矩阵操作台需要 JavaScript 才能绘制画布和计算矩阵。请启用 JavaScript 后刷新页面。</div>
+</noscript>
+
 <header class="nav">
   <div class="nav-inner">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span>矩阵操作台</span>
+    </div>
+    <div class="nav-actions" role="group" aria-label="页面工具">
+      <button class="nav-btn" id="shareBtn" type="button" title="复制当前状态链接（S）" aria-label="复制当前矩阵状态的分享链接">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1"/></svg>
+        <span>分享</span>
+      </button>
+      <button class="nav-btn" id="exportBtn" type="button" title="导出当前画布为 PNG（E）" aria-label="导出当前画布为 PNG">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        <span>导出</span>
+      </button>
+      <button class="nav-btn icon-only" id="helpBtn" type="button" title="键盘快捷键（?）" aria-label="打开键盘快捷键帮助">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6 13.5h.01M9.5 13.5h.01M13 13.5h.01M16.5 13.5h.01M8 16.5h8"/></svg>
+      </button>
     </div>
     <div class="nav-meta">
       <span class="nav-pill">2×2</span>
@@ -567,7 +693,7 @@
 <main class="console">
   <aside class="rail">
     <div class="rail-head"><span class="k">运算</span><span class="rail-live"><i></i>LIVE</span></div>
-    <div class="op-list" id="opList"></div>
+    <div class="op-list" id="opList" role="group" aria-label="运算模式"></div>
     <div class="rail-foot">2×2 REAL MATRICES</div>
   </aside>
 
@@ -578,7 +704,7 @@
         <div class="stage-step" id="stageStep">01 / 02 · <b>恒等</b></div>
       </div>
       <div class="canvas-wrap">
-        <canvas id="mainCanvas" aria-label="矩阵操作画布"></canvas>
+        <canvas id="mainCanvas" aria-label="矩阵操作画布" role="img">矩阵操作画布需要支持 Canvas 的浏览器。</canvas>
         <div class="canvas-badge" id="canvasBadge">det A = 0.76</div>
         <div class="canvas-hint" id="canvasHint">拖动 Ae₁ / Ae₂</div>
       </div>
@@ -678,7 +804,7 @@
       <div id="params"></div>
     </section>
 
-    <section class="readouts">
+    <section class="readouts" aria-label="矩阵 A 的实时读数" aria-live="polite">
       <div class="ro"><span class="k">det A</span><span class="v gold" id="roDet">—</span></div>
       <div class="ro"><span class="k">trace A</span><span class="v teal" id="roTrace">—</span></div>
       <div class="ro"><span class="k">rank</span><span class="v" id="roRank">—</span></div>
@@ -698,6 +824,29 @@
     </section>
   </aside>
 </main>
+
+<dialog class="help-dialog" id="helpDialog" aria-labelledby="helpTitle">
+  <div class="help-head">
+    <span class="k">KEYBOARD SHORTCUTS</span>
+    <button class="help-close" id="helpClose" type="button" aria-label="关闭快捷键帮助">×</button>
+  </div>
+  <div class="help-body">
+    <h2 id="helpTitle">键盘快捷键</h2>
+    <p>在输入框外按键；输入数字时不会触发运算切换。</p>
+    <div class="help-grid">
+      <div class="help-keys"><kbd>1</kbd>–<kbd>0</kbd></div><span>切换 10 个运算模式</span>
+      <div class="help-keys"><kbd>R</kbd></div><span>随机生成矩阵 A</span>
+      <div class="help-keys"><kbd>Space</kbd></div><span>播放 / 暂停当前运算流程</span>
+      <div class="help-keys"><kbd>S</kbd></div><span>复制当前矩阵状态的分享链接</span>
+      <div class="help-keys"><kbd>E</kbd></div><span>导出当前画布为 PNG</span>
+      <div class="help-keys"><kbd>?</kbd></div><span>打开这份快捷键说明</span>
+      <div class="help-keys"><kbd>Esc</kbd></div><span>关闭说明 / 停止播放</span>
+    </div>
+    <div class="help-note">画布交互：在「变换」模式、进度 100% 时，拖动 Ae₁ / Ae₂ 可以直接改写 A 的第一列 / 第二列。</div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 
@@ -1038,6 +1187,121 @@ const S = {
 };
 const $ = id => document.getElementById(id);
 const canvas = $('mainCanvas');
+let toastTimer = 0;
+
+/* ---------- Share / export / help ---------- */
+function toast(message) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+function round3(x) { return Math.round(x * 1000) / 1000; }
+function stateHash() {
+  const p = new URLSearchParams();
+  p.set('mode', S.mode);
+  p.set('A', S.A.map(round3).join(','));
+  p.set('B', S.B.map(round3).join(','));
+  p.set('v', S.v.map(round3).join(','));
+  p.set('c', round3(S.c));
+  p.set('show', Object.keys(S.show).filter(k => S.show[k]).join(','));
+  return p.toString();
+}
+function syncHash() {
+  try { history.replaceState(null, '', '#' + stateHash()); } catch (e) { /* file:// or sandboxed */ }
+}
+function readNumList(raw, n, min, max) {
+  if (!raw) return null;
+  const values = raw.split(',').map(Number);
+  if (values.length !== n || !values.every(Number.isFinite)) return null;
+  if (values.some(v => v < min || v > max)) return null;
+  return values;
+}
+function restoreFromHash() {
+  if (!location.hash || location.hash.length < 2) return false;
+  let p;
+  try { p = new URLSearchParams(location.hash.slice(1)); } catch (e) { return false; }
+  const mode = p.get('mode');
+  if (mode && modeById(mode)) S.mode = mode;
+  const A = readNumList(p.get('A'), 4, -100, 100);
+  const B = readNumList(p.get('B'), 4, -100, 100);
+  const v = readNumList(p.get('v'), 2, -100, 100);
+  if (A) S.A = A;
+  if (B) S.B = B;
+  if (v) S.v = v;
+  const c = Number(p.get('c'));
+  if (Number.isFinite(c)) S.c = clamp(c, -2, 2);
+  const show = p.get('show');
+  if (show !== null) {
+    const on = new Set(show.split(','));
+    Object.keys(S.show).forEach(k => { S.show[k] = on.has(k); });
+  }
+  return true;
+}
+function copyFallback(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove();
+  return ok;
+}
+async function copyShareLink() {
+  syncHash();
+  const url = location.href;
+  let ok = false;
+  if (navigator.clipboard && window.isSecureContext) {
+    try { await navigator.clipboard.writeText(url); ok = true; } catch (e) { ok = false; }
+  }
+  if (!ok) ok = copyFallback(url);
+  toast(ok ? '链接已复制：包含当前矩阵、向量和显示设置' : '复制失败，请手动复制地址栏链接');
+}
+function exportPng() {
+  const m = currentMode();
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  const pad = Math.round(16 * ratio);
+  const footer = Math.round(62 * ratio);
+  const out = document.createElement('canvas');
+  out.width = canvas.width;
+  out.height = canvas.height + footer;
+  const ctx = out.getContext('2d');
+  ctx.fillStyle = '#0a0e0c';
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.drawImage(canvas, 0, 0);
+  const y = canvas.height;
+  ctx.fillStyle = '#0d1310';
+  ctx.fillRect(0, y, out.width, footer);
+  ctx.fillStyle = 'rgba(238,231,214,.14)';
+  ctx.fillRect(0, y, out.width, Math.max(1, Math.round(ratio)));
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#eee7d6';
+  ctx.font = `500 ${Math.round(15 * ratio)}px "Noto Sans CJK SC", "Microsoft YaHei", sans-serif`;
+  ctx.fillText(`矩阵操作台 · ${m.name}`, pad, y + footer * 0.38);
+  ctx.fillStyle = '#8b958c';
+  ctx.font = `${Math.round(9.5 * ratio)}px "DejaVu Sans Mono", monospace`;
+  ctx.fillText(`M = ${m.sym}    det A = ${fmt(det(S.A))}    trace A = ${fmt(tr(S.A))}`, pad, y + footer * 0.72);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#5b665e';
+  ctx.fillText('mas-w-415.github.io/matrix-workbench', out.width - pad, y + footer * 0.72);
+  out.toBlob(blob => {
+    if (!blob) { toast('导出失败，请重试'); return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `matrix-workbench-${m.id}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    toast(`PNG 已导出：${a.download}`);
+  }, 'image/png');
+}
 
 /* ---------- Algebra formatting ---------- */
 const rowOf = (M, i) => i === 0 ? [M[0], M[1]] : [M[2], M[3]];
@@ -1590,6 +1854,7 @@ function ensureCParam() {
       updateStage();
       updateAlgebra();
       draw();
+      syncHash();
     });
   } else {
     $('cRange').value = S.c;
@@ -1719,6 +1984,7 @@ function refreshAll() {
   buildFlow();
   updateAlgebra();
   setProgress(S.progress);
+  syncHash();
 }
 function selectMode(id, auto = true) {
   stopFlow();
@@ -1731,6 +1997,7 @@ function selectMode(id, auto = true) {
   buildFlow();
   updateAlgebra();
   setProgress(S.progress);
+  syncHash();
   if (canAnimate) animateFlow(1, 1500);
 }
 function onMatrixInput() {
@@ -1759,20 +2026,23 @@ buildRail();
 A_IDS.forEach(id => $(id).addEventListener('input', onMatrixInput));
 B_IDS.forEach(id => $(id).addEventListener('input', onBInput));
 V_IDS.forEach(id => $(id).addEventListener('input', onVInput));
-$('randomA').addEventListener('click', () => {
+function randomizeA() {
   let A;
   do { A = [Math.random() * 3 - 1.5, Math.random() * 3 - 1.5, Math.random() * 3 - 1.5, Math.random() * 3 - 1.5]; }
   while (Math.abs(det(A)) < .22);
   S.A = A; clearPreset(); syncInputs(); S.progress = 1; refreshAll();
-});
-$('randomB').addEventListener('click', () => {
+}
+function randomizeB() {
   S.B = [Math.random() * 2.4 - 1.2, Math.random() * 2.4 - 1.2, Math.random() * 2.4 - 1.2, Math.random() * 2.4 - 1.2];
   syncInputs(); S.progress = 1; refreshAll();
-});
-$('randomV').addEventListener('click', () => {
+}
+function randomizeV() {
   S.v = [Math.random() * 2.4 - 1.2, Math.random() * 2.4 - 1.2];
   syncInputs(); S.progress = 1; refreshAll();
-});
+}
+$('randomA').addEventListener('click', randomizeA);
+$('randomB').addEventListener('click', randomizeB);
+$('randomV').addEventListener('click', randomizeV);
 document.querySelectorAll('.preset').forEach(btn => {
   btn.addEventListener('click', () => {
     stopFlow();
@@ -1787,13 +2057,82 @@ $('flowRange').addEventListener('input', e => {
   setProgress(parseFloat(e.target.value));
 });
 const toggleMap = { tGrid: 'grid', tCircle: 'circle', tEigen: 'eigen', tKernel: 'kernel', tVector: 'vector' };
+function syncToggles() {
+  Object.keys(toggleMap).forEach(id => { $(id).checked = S.show[toggleMap[id]]; });
+}
 Object.keys(toggleMap).forEach(id => {
   $(id).addEventListener('change', e => {
     S.show[toggleMap[id]] = e.target.checked;
     draw();
+    syncHash();
   });
 });
 window.addEventListener('resize', () => draw());
+
+/* share / export / help */
+$('shareBtn').addEventListener('click', copyShareLink);
+$('exportBtn').addEventListener('click', exportPng);
+const helpDialog = $('helpDialog');
+function openHelp() {
+  if (typeof helpDialog.showModal === 'function') {
+    if (!helpDialog.open) helpDialog.showModal();
+  } else {
+    helpDialog.setAttribute('open', '');
+  }
+}
+function closeHelp() {
+  if (typeof helpDialog.close === 'function') helpDialog.close();
+  else helpDialog.removeAttribute('open');
+}
+$('helpBtn').addEventListener('click', openHelp);
+$('helpClose').addEventListener('click', closeHelp);
+helpDialog.addEventListener('click', e => { if (e.target === helpDialog) closeHelp(); });
+
+function isTypingTarget(el) {
+  return !!(el && el.closest && el.closest('input, textarea, select, [contenteditable="true"]'));
+}
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (isTypingTarget(e.target)) return;
+  if (e.key === '?' || (e.key === '/' && e.shiftKey)) {
+    e.preventDefault();
+    openHelp();
+    return;
+  }
+  if (e.key === 'Escape') {
+    if (helpDialog.open) closeHelp();
+    else if (S.playing) stopFlow();
+    return;
+  }
+  if (helpDialog.open) return;
+  const digit = '1234567890'.indexOf(e.key);
+  if (digit >= 0) {
+    e.preventDefault();
+    selectMode(modes[digit].id, true);
+    return;
+  }
+  if (e.key === 'r' || e.key === 'R') {
+    e.preventDefault();
+    randomizeA();
+    return;
+  }
+  if (e.code === 'Space') {
+    const tag = e.target && e.target.tagName;
+    if (tag === 'BUTTON' || tag === 'A') return;
+    e.preventDefault();
+    playFlow();
+    return;
+  }
+  if (e.key === 's' || e.key === 'S') {
+    e.preventDefault();
+    copyShareLink();
+    return;
+  }
+  if (e.key === 'e' || e.key === 'E') {
+    e.preventDefault();
+    exportPng();
+  }
+});
 
 /* drag basis vectors in transform mode */
 function baseView() {
@@ -1841,13 +2180,28 @@ canvas.addEventListener('pointermove', ev => {
   syncInputs(); updateReadouts(); updateStage(); updateAlgebra(); draw();
   ev.preventDefault();
 });
-function endDrag() { S.drag = null; canvas.style.cursor = 'default'; }
+function endDrag() {
+  const wasDragging = !!S.drag;
+  S.drag = null;
+  canvas.style.cursor = 'default';
+  if (wasDragging) syncHash();
+}
 canvas.addEventListener('pointerup', endDrag);
 canvas.addEventListener('pointercancel', endDrag);
 
+/* restore when a share link is pasted into the address bar of the open page */
+window.addEventListener('hashchange', () => {
+  if (!location.hash || !restoreFromHash()) return;
+  syncToggles();
+  syncInputs();
+  selectMode(S.mode, false);
+});
+
 /* initial state */
+restoreFromHash();
+syncToggles();
 syncInputs();
-selectMode('transform', false);
+selectMode(S.mode, false);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
 
 })();
