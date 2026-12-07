@@ -10,6 +10,8 @@ README 和社交预览使用的截图/动图，均由页面本身在本地渲染
 | `og.png` | 1280×630 | Open Graph / 社交预览图 |
 | `badges/*.png` | 高 40（显示 24） | README 徽章：demo、release、license、dependencies、single file |
 
+`release.png` 里写死了 `v1.0.0`；发布新版本时需要同步更新这张徽章。
+
 截图使用默认状态：
 
 ```text
