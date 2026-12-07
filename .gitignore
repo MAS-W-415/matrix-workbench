@@ -1,0 +1,22 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Python (optional local tooling)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node (not required by the app)
+node_modules/
+package-lock.json
+
+# Local test output / captures
+/test-results/
+/playwright-report/
+*.webm
+*.log
